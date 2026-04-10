@@ -11,6 +11,8 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from sentence_transformers import SentenceTransformer
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
+import aiofiles
 
 # --- CẤU HÌNH ỨNG DỤNG ---
 
@@ -123,10 +125,10 @@ def load_and_index_data(force_refresh=False):
     
     # Định nghĩa đường dẫn file
     files = {
-        "products": ["../database/data/database.products.json"],
-        "blogs": ["../database/data/database.blogs.json"],
-        "categories": ["../database/data/database.categories.json"],
-        "coupons": ["../database/data/database.coupons.json"]
+        "products": ["./data/database.products.json"],
+        "blogs": ["./data/database.blogs.json"],
+        "categories": ["./data/database.categories.json"],
+        "coupons": ["./data/database.coupons.json"]
     }
 
     def get_valid_path(paths):
@@ -287,9 +289,12 @@ def retrieve_context(query, k=3):
 def startup_event():
     load_and_index_data(force_refresh=False)
 
-@app.get("/")
-def home():
-    return {"status": "AI Service is running", "model": "Gemini 2.5 Flash Lite"}
+@app.get("/", response_class=HTMLResponse)
+async def home():
+    async with aiofiles.open("./templates/index.html", mode="r", encoding="utf-8") as f:
+        html_content = await f.read()
+        
+    return HTMLResponse(content=html_content)
 
 class ChatRequest(BaseModel):
     question: str
@@ -334,4 +339,4 @@ def chat(request: ChatRequest):
         print(f"Lỗi xử lý chat: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-# Để chạy: uvicorn filename:app --reload
+# uvicorn filename:app --reload

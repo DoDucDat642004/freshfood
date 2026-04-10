@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FreshFood AI Assistant</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #f0f2f5;
+        margin: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+      }
+      .chat-container {
+        width: 400px;
+        height: 600px;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .chat-header {
+        background: #2e7d32;
+        color: white;
+        padding: 15px;
+        text-align: center;
+        font-size: 18px;
+        font-weight: bold;
+      }
+      .chat-box {
+        flex: 1;
+        padding: 15px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        background: #fafafa;
+      }
+      .message {
+        max-width: 80%;
+        padding: 10px 15px;
+        border-radius: 20px;
+        font-size: 14px;
+        line-height: 1.4;
+        word-wrap: break-word;
+      }
+      .user-msg {
+        background: #e3f2fd;
+        color: #0d47a1;
+        align-self: flex-end;
+        border-bottom-right-radius: 2px;
+      }
+      .bot-msg {
+        background: white;
+        color: #333;
+        align-self: flex-start;
+        border: 1px solid #e0e0e0;
+        border-bottom-left-radius: 2px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      }
+      .input-area {
+        display: flex;
+        padding: 10px;
+        border-top: 1px solid #ddd;
+        background: white;
+      }
+      input[type="text"] {
+        flex: 1;
+        padding: 10px;
+        border: 1px solid #ccc;
+        border-radius: 20px;
+        outline: none;
+        padding-left: 15px;
+      }
+      button {
+        background: #2e7d32;
+        color: white;
+        border: none;
+        padding: 10px 15px;
+        margin-left: 10px;
+        border-radius: 50%;
+        cursor: pointer;
+        transition: 0.3s;
+      }
+      button:hover {
+        background: #1b5e20;
+      }
+      .loading {
+        font-style: italic;
+        color: #888;
+        font-size: 12px;
+        align-self: flex-start;
+        display: none;
+        margin-left: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="chat-container">
+      <div class="chat-header">FreshFood AI Assistant</div>
+      <div class="chat-box" id="chat-box">
+        <div class="message bot-msg">
+          Chào bạn! Mình là trợ lý ảo của FreshFood. Hôm nay bạn muốn tìm mua
+          thực phẩm gì ạ? 🍎
+        </div>
+      </div>
+      <div class="loading" id="loading">Đang suy nghĩ...</div>
+      <div class="input-area">
+        <input
+          type="text"
+          id="user-input"
+          placeholder="Nhập câu hỏi của bạn..."
+          onkeypress="handleKeyPress(event)"
+        />
+        <button onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+
+    <script>
+      const chatBox = document.getElementById("chat-box");
+      const userInput = document.getElementById("user-input");
+      const loading = document.getElementById("loading");
+
+      function appendMessage(text, sender) {
+        const msgDiv = document.createElement("div");
+        msgDiv.classList.add(
+          "message",
+          sender === "user" ? "user-msg" : "bot-msg",
+        );
+        msgDiv.innerHTML = text.replace(/\\n/g, "<br>");
+        chatBox.appendChild(msgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+
+      async function sendMessage() {
+        const text = userInput.value.trim();
+        if (!text) return;
+
+        appendMessage(text, "user");
+        userInput.value = "";
+        loading.style.display = "block";
+
+        try {
+          // Gọi API
+          const response = await fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: text }),
+          });
+
+          const data = await response.json();
+          loading.style.display = "none";
+
+          if (response.ok) {
+            appendMessage(data.answer, "bot");
+          } else {
+            appendMessage(
+              "Xin lỗi, hệ thống đang gặp lỗi. Vui lòng thử lại sau.",
+              "bot",
+            );
+          }
+        } catch (error) {
+          loading.style.display = "none";
+          appendMessage("Không thể kết nối đến máy chủ AI.", "bot");
+        }
+      }
+
+      function handleKeyPress(e) {
+        if (e.key === "Enter") sendMessage();
+      }
+    </script>
+  </body>
+</html>

@@ -1,7 +1,6 @@
 "use client";
 
-// --- 1. IMPORTS ---
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 
 // Libraries & Icons
@@ -14,7 +13,6 @@ import { blogService, Blog } from "@/services/blog.service";
 import Pagination from "@/app/components/pagination";
 
 export default function BlogPage() {
-  // --- 2. STATE MANAGEMENT ---
   const [blogs, setBlogs] = useState<Blog[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -22,7 +20,6 @@ export default function BlogPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
-  // --- 3. DATA FETCHING ---
   useEffect(() => {
     const fetchBlogs = async () => {
       setLoading(true); // Set loading
@@ -46,8 +43,6 @@ export default function BlogPage() {
     fetchBlogs();
   }, [page]); // Chạy lại khi page thay đổi
 
-  // --- 4. HELPERS (Hàm hỗ trợ hiển thị) ---
-
   // Format ngày tháng kiểu Việt Nam
   const formatDate = (dateString?: string) => {
     if (!dateString) return "--/--/----";
@@ -60,7 +55,6 @@ export default function BlogPage() {
     return "Admin";
   };
 
-  // --- 5. RENDER: LOADING STATE ---
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -69,7 +63,6 @@ export default function BlogPage() {
     );
   }
 
-  // --- 6. RENDER: MAIN CONTENT ---
   return (
     <div className="min-h-screen bg-white font-sans text-slate-800 pb-20">
       {/* === HEADER SECTION === */}

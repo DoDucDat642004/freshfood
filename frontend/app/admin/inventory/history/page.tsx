@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { inventoryService } from "@/services/inventory.service";
 import AdminSearch from "@/app/components/admin/search";
 import Pagination from "@/app/components/pagination";
@@ -15,7 +15,6 @@ import {
   FileText,
 } from "lucide-react";
 
-// --- HELPER: GET ICON BY TYPE ---
 const getTypeIcon = (type: string) => {
   switch (type) {
     case "IMPORT":
@@ -31,7 +30,6 @@ const getTypeIcon = (type: string) => {
   }
 };
 
-// --- HELPER: GET BADGE STYLE BY TYPE ---
 const getTypeBadge = (type: string) => {
   switch (type) {
     case "IMPORT":
@@ -48,16 +46,13 @@ const getTypeBadge = (type: string) => {
 };
 
 export default function InventoryHistoryTab() {
-  // --- STATE ---
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // --- PAGINATION & SEARCH ---
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // --- API: FETCH LOGS ---
   const fetchHistory = async () => {
     setLoading(true);
     try {

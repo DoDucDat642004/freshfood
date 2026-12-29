@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 // 1. Icons & UI Libs
 import {
   DollarSign,
@@ -12,8 +12,6 @@ import {
   Calendar,
 } from "lucide-react";
 import {
-  BarChart,
-  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -26,7 +24,6 @@ import {
 // 2. Services
 import { statisticsService } from "@/services/statistics.service";
 
-// --- HELPERS (Hàm hỗ trợ) ---
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(
     value
@@ -41,7 +38,6 @@ const formatDate = (dateString: string) =>
     year: "numeric",
   });
 
-// --- SUB-COMPONENTS (Component con) ---
 const StatCard = ({ title, value, icon: Icon, color, subtext }: any) => (
   <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4 transition-all duration-300 hover:shadow-md hover:-translate-y-1">
     <div
@@ -57,13 +53,10 @@ const StatCard = ({ title, value, icon: Icon, color, subtext }: any) => (
   </div>
 );
 
-// --- MAIN COMPONENT ---
 export default function AdminDashboard() {
-  // --- A. STATE ---
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  // --- B. API CALLS ---
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -78,7 +71,6 @@ export default function AdminDashboard() {
     fetchData();
   }, []);
 
-  // --- C. LOADING STATE ---
   if (loading) {
     return (
       <div className="flex h-[80vh] items-center justify-center flex-col gap-3 text-gray-500">
@@ -88,7 +80,6 @@ export default function AdminDashboard() {
     );
   }
 
-  // --- D. EMPTY STATE ---
   if (!data)
     return (
       <div className="p-8 text-center text-gray-500">
@@ -98,7 +89,6 @@ export default function AdminDashboard() {
 
   const { summary, charts, topProducts, recentOrders } = data;
 
-  // --- E. RENDER ---
   return (
     <div className="text-slate-800 pb-20 animate-fade-in font-sans">
       {/* 1. HEADER */}

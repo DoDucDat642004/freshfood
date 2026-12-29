@@ -19,7 +19,6 @@ import AdminSearch from "@/app/components/admin/search";
 import Pagination from "@/app/components/pagination";
 import { toast } from "sonner";
 
-// --- KHỞI TẠO STATE ---
 const INITIAL_FORM = {
   name: "",
   description: "",
@@ -28,23 +27,19 @@ const INITIAL_FORM = {
 };
 
 export default function AdminDepartmentsPage() {
-  // --- STATE DATA ---
   const [departments, setDepartments] = useState<Department[]>([]);
   const [staffs, setStaffs] = useState<User[]>([]); // Danh sách nhân viên để chọn manager
   const [loading, setLoading] = useState(true);
 
-  // --- STATE FORM & UI ---
   const [showForm, setShowForm] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [formData, setFormData] = useState(INITIAL_FORM);
 
-  // --- STATE PAGINATION & SEARCH ---
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // --- API: LOAD DATA ---
   const fetchData = async () => {
     setLoading(true);
     try {
@@ -74,7 +69,6 @@ export default function AdminDepartmentsPage() {
     fetchData();
   }, [page, searchQuery]);
 
-  // --- HANDLER: SUBMIT FORM ---
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -99,7 +93,6 @@ export default function AdminDepartmentsPage() {
     }
   };
 
-  // --- HANDLER: EDIT ---
   const handleEdit = (dep: Department) => {
     setIsEditing(true);
     setEditId(dep._id);
@@ -119,7 +112,6 @@ export default function AdminDepartmentsPage() {
     setShowForm(true);
   };
 
-  // --- HANDLER: DELETE ---
   const handleDelete = async (id: string) => {
     if (confirm("Bạn có chắc chắn muốn xóa phòng ban này?")) {
       try {
@@ -132,7 +124,6 @@ export default function AdminDepartmentsPage() {
     }
   };
 
-  // --- HANDLER: TOGGLE STATUS ---
   const toggleStatus = async (id: string, currentStatus: boolean) => {
     try {
       await departmentService.updateActive(id, !currentStatus);
@@ -143,7 +134,6 @@ export default function AdminDepartmentsPage() {
     }
   };
 
-  // --- HELPER: RESET FORM ---
   const closeForm = () => {
     setShowForm(false);
     setFormData(INITIAL_FORM);

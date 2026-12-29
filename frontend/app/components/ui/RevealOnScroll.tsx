@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from "react";
 
-// --- 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU (TYPES) ---
 interface RevealProps {
   children: React.ReactNode;
   delay?: number; // Thời gian trễ (giây) trước khi hiện
@@ -16,11 +15,9 @@ export default function RevealOnScroll({
   className = "",
   threshold = 0.1, // Mặc định: hiện 10% là kích hoạt animation
 }: RevealProps) {
-  // --- 2. STATE & REFS ---
   const ref = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(false);
 
-  // --- 3. LOGIC INTERSECTION OBSERVER ---
   useEffect(() => {
     // Copy ref.current vào biến local để cleanup an toàn
     const currentRef = ref.current;
@@ -50,7 +47,6 @@ export default function RevealOnScroll({
     };
   }, [threshold]); // Re-run nếu threshold thay đổi
 
-  // --- 4. RENDER ---
   return (
     <div
       ref={ref}

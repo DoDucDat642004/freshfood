@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
+import type { Product } from "@/services/product.service";
+import type { Category } from "@/services/category.service";
+import type { Supplier } from "@/services/supplier.service";
 // 1. Icons
 import {
   X,
@@ -17,15 +20,14 @@ import {
   PlusCircle,
 } from "lucide-react";
 
-// --- TYPES & INTERFACES ---
 interface ProductFormProps {
   isEditing: boolean;
   closeForm: () => void;
   handleSubmit: (e: React.FormEvent) => void;
-  formData: any;
-  setFormData: (data: any) => void;
-  categories: any[];
-  suppliers: any[];
+  formData: Omit<Product, "_id">;
+  setFormData: React.Dispatch<React.SetStateAction<Omit<Product, "_id">>>;
+  categories: Category[];
+  suppliers: Supplier[];
   handleFileUpload: (
     e: React.ChangeEvent<HTMLInputElement>,
     field: "thumbnail" | "images"
@@ -34,16 +36,18 @@ interface ProductFormProps {
   tempImageUrl: string;
   setTempImageUrl: (url: string) => void;
   addNutritionRow: () => void;
-  updateNutritionRow: (index: number, field: string, val: string) => void;
+  updateNutritionRow: (
+    index: number,
+    field: "label" | "value",
+    val: string
+  ) => void;
   removeNutritionRow: (index: number) => void;
 }
 
-// --- CONSTANTS & STYLES ---
 // Style chung cho các ô input
 const INPUT_CLASS =
   "w-full border border-gray-200 rounded-xl px-4 py-2.5 text-slate-700 placeholder-gray-400 focus:outline-none focus:border-green-500 focus:ring-4 focus:ring-green-500/10 transition-all duration-200 bg-white";
 
-// --- SUB-COMPONENTS ---
 const Label = ({
   children,
   required,
@@ -60,7 +64,6 @@ const Label = ({
   </label>
 );
 
-// --- MAIN COMPONENT ---
 export default function ProductForm({
   isEditing,
   closeForm,

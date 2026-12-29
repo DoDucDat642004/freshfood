@@ -1,7 +1,5 @@
 import api from "@/lib/axios";
 
-// --- 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU (INTERFACES) ---
-
 export interface Coupon {
   _id: string;
   code: string;
@@ -18,12 +16,8 @@ export interface Coupon {
 // Payload khi tạo mới/cập nhật (Loại bỏ các trường hệ thống)
 type CouponPayload = Omit<Coupon, "_id" | "usedCount">;
 
-// --- 2. SERVICE ---
-
 export const couponService = {
-  // ==========================================
   // PUBLIC / CUSTOMER (Dành cho Khách hàng)
-  // ==========================================
 
   /**
    * Lấy danh sách mã đang hoạt động (Hiển thị ngoài trang chủ/giỏ hàng)
@@ -44,9 +38,7 @@ export const couponService = {
     return res.data;
   },
 
-  // ==========================================
   // ADMIN (Dành cho Quản trị viên)
-  // ==========================================
 
   /**
    * Lấy danh sách tất cả mã

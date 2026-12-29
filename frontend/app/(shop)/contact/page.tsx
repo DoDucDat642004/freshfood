@@ -1,6 +1,5 @@
 "use client";
 
-// --- 1. IMPORTS ---
 import React, { useState } from "react";
 import { toast } from "sonner";
 import { MapPin, Phone, Mail, Clock, Send, Loader2 } from "lucide-react";
@@ -8,7 +7,6 @@ import { MapPin, Phone, Mail, Clock, Send, Loader2 } from "lucide-react";
 // Services
 import { contactService } from "@/services/contact.service";
 
-// --- 2. CONFIG & TYPES ---
 interface ContactFormData {
   name: string;
   email: string;
@@ -47,12 +45,9 @@ const CONTACT_INFO = [
   },
 ];
 
-// --- 3. COMPONENT ---
 export default function ContactPage() {
   const [formData, setFormData] = useState<ContactFormData>(INITIAL_FORM_STATE);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // --- HANDLERS ---
 
   // Xử lý thay đổi input
   const handleChange = (
@@ -94,7 +89,6 @@ export default function ContactPage() {
     }
   };
 
-  // --- RENDER ---
   return (
     <div className="min-h-screen bg-white font-sans text-slate-800 animate-fade-up">
       {/* === HEADER BANNER === */}

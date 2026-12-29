@@ -1,4 +1,3 @@
-import React from "react";
 
 /**
  * Trang Điều khoản sử dụng (Terms of Use)

@@ -1,7 +1,6 @@
 "use client";
 
-// --- 1. IMPORTS ---
-import React, { useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -22,7 +21,6 @@ import {
 import { authService } from "@/services/auth.service";
 import Cookies from "js-cookie";
 
-// --- 2. TYPES ---
 interface RegisterFormData {
   name: string;
   email: string;
@@ -30,7 +28,6 @@ interface RegisterFormData {
 }
 
 export default function RegisterPage() {
-  // --- 3. HOOKS & STATES ---
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -42,7 +39,6 @@ export default function RegisterPage() {
     formState: { errors },
   } = useForm<RegisterFormData>();
 
-  // --- 4. HANDLERS ---
   const onSubmit: SubmitHandler<RegisterFormData> = async (data) => {
     setIsLoading(true);
     setErrorMessage("");
@@ -91,7 +87,6 @@ export default function RegisterPage() {
     }
   };
 
-  // --- 5. RENDER ---
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 animate-fade-up">
       <div className="max-w-md w-full bg-white rounded-2xl shadow-xl overflow-hidden">

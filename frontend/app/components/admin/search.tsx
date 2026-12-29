@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Search, RefreshCw, Loader2, X } from "lucide-react";
 
-// --- ĐỊNH NGHĨA KIỂU DỮ LIỆU ---
 interface AdminSearchProps {
   onSearch: (query: string) => void; // Hàm callback khi thực hiện tìm kiếm
   onRefresh: () => void; // Hàm callback khi bấm nút làm mới
@@ -17,17 +16,13 @@ export default function AdminSearch({
   placeholder = "Tìm kiếm dữ liệu...",
   className = "",
 }: AdminSearchProps) {
-  // --- 1. STATE MANAGEMENT ---
   const [keyword, setKeyword] = useState(""); // Giá trị thực của ô input
   const [debouncedKeyword, setDebouncedKeyword] = useState(""); // Giá trị sau khi đã debounce (dùng để search)
   const [isTyping, setIsTyping] = useState(false); // Trạng thái đang gõ (để hiện loading)
   const [isRefreshing, setIsRefreshing] = useState(false); // Trạng thái đang làm mới (để quay icon)
 
-  // --- 2. REFS ---
   const isFirstRun = useRef(true); // Check lần render đầu tiên
   const inputRef = useRef<HTMLInputElement>(null); // Ref để thao tác với DOM input
-
-  // --- 3. EFFECTS (LOGIC) ---
 
   // Effect : Xử lý Debounce (Trì hoãn việc update từ khóa tìm kiếm)
   // Giúp tránh gọi API liên tục mỗi khi gõ 1 ký tự
@@ -53,8 +48,6 @@ export default function AdminSearch({
     onSearch(debouncedKeyword);
   }, [debouncedKeyword, onSearch]);
 
-  // --- 4. HANDLERS (SỰ KIỆN) ---
-
   // Xử lý xóa text trong ô tìm kiếm
   const handleClear = () => {
     setKeyword("");
@@ -77,7 +70,6 @@ export default function AdminSearch({
     setTimeout(() => setIsRefreshing(false), 500);
   };
 
-  // --- 5. RENDER ---
   return (
     <div className={`flex items-center gap-3 animate-fade-down ${className}`}>
       {/* --- SEARCH INPUT GROUP --- */}

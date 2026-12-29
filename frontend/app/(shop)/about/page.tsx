@@ -1,7 +1,4 @@
-import React from "react";
 import { CheckCircle, Leaf, Truck, Users } from "lucide-react";
-
-// --- 1. DỮ LIỆU TĨNH (STATIC DATA) ---
 
 // Danh sách các cam kết (Checklist)
 const COMMITMENTS = [
@@ -32,8 +29,6 @@ const CORE_VALUES = [
     colorClass: "bg-orange-100 text-orange-600",
   },
 ];
-
-// --- 2. COMPONENT CHÍNH ---
 
 export default function AboutPage() {
   return (

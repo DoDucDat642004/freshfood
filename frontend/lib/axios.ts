@@ -1,7 +1,6 @@
 import axios from "axios";
 import Cookies from "js-cookie";
 
-// --- 1. CẤU HÌNH CHUNG ---
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 const api = axios.create({
@@ -12,7 +11,6 @@ const api = axios.create({
   timeout: 10000,
 });
 
-// --- 2. REQUEST INTERCEPTOR ---
 api.interceptors.request.use(
   (config) => {
     if (typeof window !== "undefined") {
@@ -26,7 +24,6 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// --- 3. RESPONSE INTERCEPTOR ---
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -106,7 +103,6 @@ api.interceptors.response.use(
   }
 );
 
-// --- 4. HÀM HỖ TRỢ ---
 const handleLogout = () => {
   if (typeof window !== "undefined") {
     localStorage.clear();

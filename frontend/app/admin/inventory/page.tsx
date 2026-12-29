@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { productService, Product } from "@/services/product.service";
 import { inventoryService } from "@/services/inventory.service";
 import { Supplier, supplierService } from "@/services/supplier.service";
@@ -18,7 +18,6 @@ import InventoryHistoryTab from "./history/page";
 import { toast } from "sonner";
 import Pagination from "@/app/components/pagination";
 
-// --- FORM ---
 interface InventoryFormState {
   quantity: number;
   reason: string;
@@ -27,22 +26,18 @@ interface InventoryFormState {
 }
 
 export default function AdminInventoryPage() {
-  // --- STATE DATA ---
   const [products, setProducts] = useState<Product[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // --- STATE UI ---
   const [activeTab, setActiveTab] = useState<"stock" | "history">("stock");
   const [modalType, setModalType] = useState<"IMPORT" | "DAMAGED" | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
-  // --- STATE PAGINATION & SEARCH ---
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // --- STATE FORM ---
   const [formData, setFormData] = useState<InventoryFormState>({
     quantity: 1,
     reason: "",
@@ -50,7 +45,6 @@ export default function AdminInventoryPage() {
     code: "",
   });
 
-  // --- API: LOAD DATA ---
   const loadData = async () => {
     setLoading(true);
     try {
@@ -81,7 +75,6 @@ export default function AdminInventoryPage() {
     loadData();
   }, [page, searchQuery]);
 
-  // --- HANDLER: OPEN MODAL ---
   const handleOpenModal = (product: Product, type: "IMPORT" | "DAMAGED") => {
     setSelectedProduct(product);
     setModalType(type);
@@ -90,12 +83,12 @@ export default function AdminInventoryPage() {
     setFormData({
       quantity: 1,
       reason: "",
-      supplier: "",
+      supplier:
+        typeof product.supplier === "object" ? product.supplier._id : product.supplier || "",
       code: "",
     });
   };
 
-  // --- HANDLER: SUBMIT FORM ---
   const handleSubmit = async () => {
     if (!selectedProduct) return;
 
@@ -241,7 +234,9 @@ export default function AdminInventoryPage() {
                                 {p.name}
                               </div>
                               <div className="text-xs text-gray-500 mt-1 bg-gray-100 px-2 py-0.5 rounded-full w-fit">
-                                {p.category?.name || "Chưa phân loại"}
+                                {typeof p.category === "object" && p.category
+                                  ? p.category.name
+                                  : "Chưa phân loại"}
                               </div>
                             </div>
                           </div>
@@ -436,15 +431,12 @@ export default function AdminInventoryPage() {
                       setFormData({ ...formData, supplier: e.target.value })
                     }
                   >
-                    {selectedProduct.supplier ? (
-                      <option
-                        key={selectedProduct.supplier._id}
-                        value={selectedProduct.supplier._id}
-                      >
-                        {selectedProduct.supplier.name}
-                      </option>
-                    ) : (
-                      <option value="">-- Chọn Nhà cung cấp --</option>
+                    <option value="">-- Chọn Nhà cung cấp --</option>
+                    {typeof selectedProduct.supplier === "object" &&
+                      !suppliers.some((s) => s._id === (selectedProduct.supplier as Supplier)._id) && (
+                        <option value={selectedProduct.supplier._id}>
+                          {selectedProduct.supplier.name}
+                        </option>
                     )}
                     {suppliers.map((s) => (
                       <option key={s._id} value={s._id}>

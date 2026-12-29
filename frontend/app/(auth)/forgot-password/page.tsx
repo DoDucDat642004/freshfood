@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { toast } from "sonner"; // Dùng toast thay vì alert để UX tốt hơn
@@ -8,24 +8,20 @@ import { Mail, ArrowLeft, Loader2, CheckCircle } from "lucide-react";
 
 import { authService } from "@/services/auth.service";
 
-// --- 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU ---
 interface ForgotPasswordForm {
   email: string;
 }
 
 export default function ForgotPasswordPage() {
-  // --- 2. STATE MANAGEMENT ---
   const [isLoading, setIsLoading] = useState(false); // Trạng thái đang gửi request
   const [isSent, setIsSent] = useState(false); // Trạng thái đã gửi thành công
 
-  // --- 3. FORM HOOK ---
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<ForgotPasswordForm>();
 
-  // --- 4. HANDLERS ---
   const onSubmit: SubmitHandler<ForgotPasswordForm> = async (data) => {
     setIsLoading(true);
     try {
@@ -46,7 +42,6 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  // --- 5. RENDER: GIAO DIỆN THÀNH CÔNG (SUCCESS VIEW) ---
   if (isSent) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 animate-fade-up">
@@ -74,7 +69,6 @@ export default function ForgotPasswordPage() {
     );
   }
 
-  // --- 6. RENDER: GIAO DIỆN FORM (DEFAULT VIEW) ---
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 font-sans">
       <div className="max-w-md w-full bg-white rounded-2xl shadow-xl overflow-hidden animate-fade-in">

@@ -1,9 +1,7 @@
 import api from "@/lib/axios";
 import { Product } from "./product.service";
 
-// ==========================================
 // 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU (INTERFACES)
-// ==========================================
 
 // Sub-document: Địa chỉ giao hàng
 export interface UserAddress {
@@ -52,14 +50,10 @@ interface UserResponse {
   lastPage: number;
 }
 
-// ==========================================
 // 2. USER SERVICE
-// ==========================================
 
 export const userService = {
-  // ------------------------------------------------
   // A. CÁ NHÂN (CURRENT USER PROFILE)
-  // ------------------------------------------------
 
   /**
    * Lấy thông tin cá nhân của người đang đăng nhập
@@ -97,9 +91,7 @@ export const userService = {
     return res.data;
   },
 
-  // ------------------------------------------------
   // B. QUẢN LÝ KHÁCH HÀNG (ADMIN/MANAGER)
-  // ------------------------------------------------
 
   /**
    * Lấy danh sách khách hàng (Có phân trang)
@@ -115,9 +107,7 @@ export const userService = {
     return res.data;
   },
 
-  // ------------------------------------------------
   // C. QUẢN LÝ NHÂN VIÊN (ADMIN ONLY)
-  // ------------------------------------------------
 
   /**
    * Lấy danh sách nhân viên
@@ -127,7 +117,7 @@ export const userService = {
     limit: number = 10,
     keyword: string = ""
   ) => {
-    const res = await api.get("/users/staffs", {
+    const res = await api.get<UserResponse>("/users/staffs", {
       params: { page, limit, keyword },
     });
     return res.data; // { data: User[], total... }
@@ -141,9 +131,7 @@ export const userService = {
     return res.data;
   },
 
-  // ------------------------------------------------
   // D. THAO TÁC CHUNG / QUẢN TRỊ (COMMON ADMIN ACTIONS)
-  // ------------------------------------------------
 
   /**
    * Lấy tất cả user
@@ -193,9 +181,7 @@ export const userService = {
     return res.data;
   },
 
-  // ------------------------------------------------
   // E. BẢO MẬT & MẬT KHẨU (ACCOUNT SECURITY)
-  // ------------------------------------------------
 
   forgotPassword: async (email: string) => {
     const res = await api.post("/auth/forgot-password", { email });
@@ -208,9 +194,7 @@ export const userService = {
   },
 };
 
-// ==========================================
 // 3. UPLOAD SERVICE
-// ==========================================
 
 export const uploadService = {
   /**
@@ -226,7 +210,6 @@ export const uploadService = {
         "Content-Type": "multipart/form-data",
       },
     });
-    console.log(res.data.url);
     return res.data.url; // Backend trả về { url: "https://..." }
   },
 };

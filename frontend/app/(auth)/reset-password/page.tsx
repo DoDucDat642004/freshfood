@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
@@ -12,14 +12,12 @@ import { Lock, Key, Loader2, ArrowLeft } from "lucide-react";
 // Services
 import { authService } from "@/services/auth.service";
 
-// --- 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU ---
 interface ResetPasswordForm {
   token: string;
   password: string;
 }
 
-export default function ResetPasswordPage() {
-  // --- 2. HOOKS & STATE ---
+function ResetPasswordPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
@@ -31,7 +29,6 @@ export default function ResetPasswordPage() {
     formState: { errors },
   } = useForm<ResetPasswordForm>();
 
-  // --- 3. EFFECTS ---
   useEffect(() => {
     const tokenFromUrl = searchParams.get("token");
     if (tokenFromUrl) {
@@ -39,7 +36,6 @@ export default function ResetPasswordPage() {
     }
   }, [searchParams, setValue]);
 
-  // --- 4. HANDLERS ---
   const onSubmit: SubmitHandler<ResetPasswordForm> = async (data) => {
     setIsLoading(true);
     try {
@@ -63,7 +59,6 @@ export default function ResetPasswordPage() {
     }
   };
 
-  // --- 5. RENDER ---
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 animate-fade-up">
       <div className="max-w-md w-full bg-white rounded-2xl shadow-xl relative overflow-hidden">
@@ -169,5 +164,13 @@ export default function ResetPasswordPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense fallback={<div role="status" className="p-8 text-center text-gray-500">Đang tải...</div>}>
+      <ResetPasswordPageContent />
+    </Suspense>
   );
 }

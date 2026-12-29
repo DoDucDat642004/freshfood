@@ -14,10 +14,9 @@ import { uploadService } from "@/services/user.service";
 // 3. Components
 import AdminSearch from "../../components/admin/search";
 import Pagination from "../../components/pagination";
-import ProductForm from "./product-form/page";
+import ProductForm from "./product-form/ProductForm";
 
-// --- CONSTANTS ---
-const INITIAL_PRODUCT: Product = {
+const INITIAL_PRODUCT: Omit<Product, "_id"> = {
   name: "",
   slug: "",
   sku: "",
@@ -39,7 +38,6 @@ const INITIAL_PRODUCT: Product = {
 };
 
 export default function AdminProductsPage() {
-  // --- A. STATE MANAGEMENT ---
 
   // 1. Data State
   const [products, setProducts] = useState<Product[]>([]);
@@ -50,7 +48,7 @@ export default function AdminProductsPage() {
   // 2. Form & UI State
   const [showForm, setShowForm] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState<Product>(INITIAL_PRODUCT);
+  const [formData, setFormData] = useState<Omit<Product, "_id">>(INITIAL_PRODUCT);
   const [editId, setEditId] = useState<string | null>(null);
   const [tempImageUrl, setTempImageUrl] = useState("");
 
@@ -58,8 +56,6 @@ export default function AdminProductsPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
-
-  // --- B. API CALLS ---
 
   // Init Data (Categories & Suppliers)
   useEffect(() => {
@@ -82,7 +78,7 @@ export default function AdminProductsPage() {
   const fetchProducts = async () => {
     setLoading(true);
     try {
-      const res = await productService.getAll(page, 10, searchQuery);
+      const res = await productService.getAll({ page, limit: 10, keyword: searchQuery });
       if (res && Array.isArray(res.data)) {
         setProducts(res.data);
         setTotalPages(res.lastPage);
@@ -101,8 +97,6 @@ export default function AdminProductsPage() {
   useEffect(() => {
     fetchProducts();
   }, [page, searchQuery]);
-
-  // --- C. HANDLERS ---
 
   // 1. Upload & Images
   const handleFileUpload = async (
@@ -144,10 +138,13 @@ export default function AdminProductsPage() {
     newNutrition.splice(index, 1);
     setFormData({ ...formData, nutrition: newNutrition });
   };
-  const updateNutritionRow = (index: number, field: string, val: string) => {
+  const updateNutritionRow = (
+    index: number,
+    field: "label" | "value",
+    val: string
+  ) => {
     const newNutrition = [...(formData.nutrition || [])];
-    // @ts-ignore
-    newNutrition[index][field] = val;
+    newNutrition[index] = { ...newNutrition[index], [field]: val };
     setFormData({ ...formData, nutrition: newNutrition });
   };
 
@@ -236,7 +233,6 @@ export default function AdminProductsPage() {
     setEditId(null);
   };
 
-  // --- D. RENDER ---
   return (
     <div className="pb-20 font-sans text-slate-800 animate-fade-in">
       {/* HEADER */}
@@ -371,7 +367,7 @@ export default function AdminProductsPage() {
                       <span className="font-bold text-slate-800">
                         {product.price.toLocaleString()}đ
                       </span>
-                      {product.originalPrice > product.price && (
+                      {typeof product.originalPrice === "number" && product.originalPrice > product.price && (
                         <div className="text-[10px] text-gray-400 line-through">
                           {product.originalPrice.toLocaleString()}đ
                         </div>

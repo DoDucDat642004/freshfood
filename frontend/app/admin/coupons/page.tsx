@@ -17,13 +17,12 @@ import {
 } from "lucide-react";
 import AdminSearch from "@/app/components/admin/search";
 import { toast } from "sonner";
-import { couponService } from "@/services/coupon.service";
+import { couponService, type Coupon } from "@/services/coupon.service";
 import Pagination from "@/app/components/pagination";
 
-// --- KHỞI TẠO STATE MẶC ĐỊNH ---
 const INITIAL_FORM_STATE = {
   code: "",
-  type: "PERCENT", // PERCENT | AMOUNT
+  type: "PERCENT" as Coupon["type"],
   value: 0,
   minOrderValue: 0,
   expiryDate: "",
@@ -32,28 +31,23 @@ const INITIAL_FORM_STATE = {
 };
 
 export default function AdminCouponsPage() {
-  // --- STATE DATA ---
   const [coupons, setCoupons] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // --- STATE FORM ---
   const [showForm, setShowForm] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [formData, setFormData] = useState(INITIAL_FORM_STATE);
 
-  // --- STATE PAGINATION & SEARCH ---
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // --- HELPER: FORMAT DATE (ISO -> YYYY-MM-DD) ---
   const formatDateForInput = (dateString: string) => {
     if (!dateString) return "";
     return new Date(dateString).toISOString().split("T")[0];
   };
 
-  // --- API: LOAD DATA ---
   const loadCoupons = async () => {
     setLoading(true);
     try {
@@ -77,7 +71,6 @@ export default function AdminCouponsPage() {
     loadCoupons();
   }, [page, searchQuery]);
 
-  // --- HANDLER: OPEN FORM (EDIT) ---
   const handleEdit = (coupon: any) => {
     setIsEditing(true);
     setCurrentId(coupon._id);
@@ -96,7 +89,6 @@ export default function AdminCouponsPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // --- HANDLER: RESET FORM ---
   const resetForm = () => {
     setShowForm(false);
     setIsEditing(false);
@@ -104,7 +96,6 @@ export default function AdminCouponsPage() {
     setFormData(INITIAL_FORM_STATE);
   };
 
-  // --- HANDLER: SUBMIT ---
   const handleSubmit = async () => {
     // Validate cơ bản
     if (!formData.code || !formData.expiryDate) {
@@ -142,7 +133,6 @@ export default function AdminCouponsPage() {
     }
   };
 
-  // --- HANDLER: ACTIONS (DELETE / TOGGLE) ---
   const handleDelete = async (id: string) => {
     if (confirm("Bạn có chắc muốn xóa vĩnh viễn mã này?")) {
       try {
@@ -268,7 +258,10 @@ export default function AdminCouponsPage() {
                   className="w-full border border-gray-300 rounded-xl py-2.5 pl-10 pr-4 bg-white focus:border-green-500 focus:ring-4 focus:ring-green-500/10 outline-none appearance-none cursor-pointer"
                   value={formData.type}
                   onChange={(e) =>
-                    setFormData({ ...formData, type: e.target.value })
+                    setFormData({
+                      ...formData,
+                      type: e.target.value === "AMOUNT" ? "AMOUNT" : "PERCENT",
+                    })
                   }
                 >
                   <option value="PERCENT">Giảm theo %</option>
@@ -543,7 +536,6 @@ export default function AdminCouponsPage() {
   );
 }
 
-// --- SUB-COMPONENT: BADGE ---
 const Badge = ({
   children,
   color,

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { orderService } from "@/services/order.service";
 import {
   Eye,
@@ -12,14 +12,11 @@ import {
   RefreshCw,
   DollarSign,
   Package,
-  Calendar,
 } from "lucide-react";
 import AdminSearch from "@/app/components/admin/search";
 import { toast } from "sonner";
 import Link from "next/link";
 import Pagination from "@/app/components/pagination";
-
-// --- 1. HELPERS: BADGES & UI COMPONENTS ---
 
 // Component Badge tái sử dụng
 const Badge = ({ color, icon: Icon, children }: any) => {
@@ -106,14 +103,12 @@ const formatAddress = (addr: any) => {
 };
 
 export default function AdminOrdersPage() {
-  // --- 2. STATE MANAGEMENT ---
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // --- 3. DATA FETCHING ---
   const fetchOrders = async () => {
     setLoading(true);
     try {
@@ -136,8 +131,6 @@ export default function AdminOrdersPage() {
   useEffect(() => {
     fetchOrders();
   }, [page, searchQuery]);
-
-  // --- 4. ACTION HANDLERS ---
 
   // Xử lý hủy đơn (Có confirm)
   const triggerCancelOrder = (id: string) => {
@@ -198,7 +191,6 @@ export default function AdminOrdersPage() {
     toast.success("Đã copy mã đơn hàng!");
   };
 
-  // --- 5. RENDER UI ---
   return (
     <div className="font-sans text-slate-800 pb-20 animate-fade-in">
       {/* HEADER TOOLBAR */}

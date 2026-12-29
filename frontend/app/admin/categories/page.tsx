@@ -18,7 +18,6 @@ import { toast } from "sonner";
 import AdminSearch from "@/app/components/admin/search";
 import Pagination from "@/app/components/pagination";
 
-// --- KHỞI TẠO DỮ LIỆU ---
 const INITIAL_FORM = {
   _id: "",
   name: "",
@@ -29,20 +28,16 @@ const INITIAL_FORM = {
 };
 
 export default function AdminCategoriesPage() {
-  // --- STATE DATA ---
   const [categories, setCategories] = useState<Category[]>([]);
 
-  // --- STATE FORM & UI ---
   const [showForm, setShowForm] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState(INITIAL_FORM);
 
-  // --- STATE PAGINATION & SEARCH ---
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // --- API: LOAD DATA ---
   const loadData = async () => {
     try {
       // Gọi API lấy danh sách danh mục
@@ -65,7 +60,6 @@ export default function AdminCategoriesPage() {
     loadData();
   }, [page, searchQuery]);
 
-  // --- HANDLER: SUBMIT FORM (CREATE / UPDATE) ---
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); // Ngăn reload trang
     try {
@@ -96,7 +90,6 @@ export default function AdminCategoriesPage() {
     }
   };
 
-  // --- HANDLER: UPLOAD IMAGE ---
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -109,7 +102,6 @@ export default function AdminCategoriesPage() {
     }
   };
 
-  // --- HANDLER: UPDATE STATUS (ACTIVE/INACTIVE) ---
   const updateActive = async (cat: any) => {
     const newStatus = !cat.isActive;
     try {
@@ -121,7 +113,6 @@ export default function AdminCategoriesPage() {
     }
   };
 
-  // --- HANDLER: DELETE ---
   const handleDelete = async (id: string) => {
     if (confirm("Bạn có chắc chắn muốn xóa danh mục này?")) {
       try {
@@ -134,7 +125,6 @@ export default function AdminCategoriesPage() {
     }
   };
 
-  // --- HELPER: OPEN FORM ---
   const openAddForm = () => {
     setFormData(INITIAL_FORM);
     setIsEditing(false);

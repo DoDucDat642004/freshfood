@@ -1,7 +1,6 @@
 "use client";
 
-// --- 1. IMPORTS ---
-import React, { useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -16,14 +15,12 @@ import { Eye, EyeOff, Loader2, Lock, Mail, ArrowLeft } from "lucide-react";
 import api from "@/lib/axios";
 import { useAuth } from "@/contexts/AuthContext";
 
-// --- 2. TYPES ---
 interface LoginFormData {
   email: string;
   password: string;
 }
 
 export default function LoginPage() {
-  // --- 3. HOOKS & STATES ---
   const { login } = useAuth(); // Context xử lý auth chung
   const router = useRouter();
 
@@ -36,8 +33,6 @@ export default function LoginPage() {
     handleSubmit,
     formState: { errors },
   } = useForm<LoginFormData>();
-
-  // --- 4. HANDLERS ---
 
   // Xử lý đăng nhập thường (Email/Pass)
   const onSubmit: SubmitHandler<LoginFormData> = async (data) => {
@@ -99,11 +94,10 @@ export default function LoginPage() {
       Cookies.set("token", accessToken, { expires: 7 });
       Cookies.set("role", role, { expires: 7 });
 
-      // Sử dụng hàm login từ Context
-      login(accessToken);
-
-      // Sử dụng hàm login từ Context
-      login(res.data.access_token);
+      if (accessToken) {
+        login(accessToken);
+      }
+      router.push(role === "Customer" ? "/home" : "/admin");
 
       toast.success("Đăng nhập Google thành công!");
     } catch (error) {
@@ -112,7 +106,6 @@ export default function LoginPage() {
     }
   };
 
-  // --- 5. RENDER ---
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 animate-fade-up">
       <div className="max-w-md w-full bg-white rounded-2xl shadow-xl overflow-hidden">

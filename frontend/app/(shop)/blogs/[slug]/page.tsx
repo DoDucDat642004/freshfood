@@ -1,7 +1,7 @@
 "use client";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 
-// --- 1. IMPORTS ---
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
@@ -20,7 +20,6 @@ import {
 import { blogService, Blog } from "@/services/blog.service";
 
 export default function BlogDetailPage() {
-  // --- 2. STATE & HOOKS ---
   const params = useParams();
 
   // Xử lý slug: Đảm bảo luôn lấy string đầu tiên nếu params trả về mảng
@@ -29,7 +28,6 @@ export default function BlogDetailPage() {
   const [blog, setBlog] = useState<Blog | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // --- 3. EFFECTS (DATA FETCHING) ---
   useEffect(() => {
     if (!blogSlug) return;
 
@@ -47,7 +45,6 @@ export default function BlogDetailPage() {
     fetchBlog();
   }, [blogSlug]);
 
-  // --- 4. RENDER: LOADING STATE ---
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -56,7 +53,6 @@ export default function BlogDetailPage() {
     );
   }
 
-  // --- 5. RENDER: NOT FOUND STATE ---
   if (!blog) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 animate-fade-up">
@@ -73,7 +69,6 @@ export default function BlogDetailPage() {
     );
   }
 
-  // --- 6. PREPARE DATA FOR VIEW ---
   // Xử lý logic hiển thị tác giả an toàn
   const authorName =
     typeof blog.author === "object" ? blog.author?.name : "Admin";
@@ -86,7 +81,6 @@ export default function BlogDetailPage() {
       ? blog.tags
       : ["FreshFood", "Organic", "Sống xanh"];
 
-  // --- 7. MAIN RENDER ---
   return (
     <div className="min-h-screen bg-white font-sans text-slate-800 pb-20">
       {/* === SECTION A: HERO IMAGE & TITLE === */}
@@ -169,7 +163,7 @@ export default function BlogDetailPage() {
           {/* 2. Main Content (HTML Render) */}
           <article
             className="prose prose-lg prose-green max-w-none text-gray-700 leading-relaxed font-serif"
-            dangerouslySetInnerHTML={{ __html: blog.content }}
+            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(blog.content) }}
           ></article>
 
           {/* 3. Footer: Tags & Share */}

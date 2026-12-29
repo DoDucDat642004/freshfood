@@ -1,7 +1,5 @@
 import api from "@/lib/axios";
 
-// --- 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU (INTERFACES) ---
-
 export interface Permission {
   resource: string; // VD: 'products', 'users'
   actions: string[]; // VD: ['CREATE', 'READ', 'UPDATE']
@@ -22,8 +20,6 @@ export interface CreateRoleDto {
   permissions: Permission[];
 }
 
-// --- 2. SERVICE ---
-
 export const roleService = {
   /**
    * Lấy danh sách Tài nguyên hệ thống (Resources)
@@ -43,9 +39,7 @@ export const roleService = {
     return res.data; // Trả về Enum Action
   },
 
-  // ==========================================
   // CRUD ROLES (Quản lý vai trò)
-  // ==========================================
 
   /**
    * Lấy tất cả Roles

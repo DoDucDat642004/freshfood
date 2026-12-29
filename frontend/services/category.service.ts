@@ -1,7 +1,5 @@
 import api from "@/lib/axios";
 
-// --- 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU (INTERFACES) ---
-
 export interface Category {
   _id: string;
   name: string;
@@ -16,12 +14,8 @@ export interface Category {
 // Payload khi tạo/sửa: Loại bỏ các trường hệ thống không được phép gửi lên
 type CategoryPayload = Omit<Category, "_id" | "createdAt" | "updatedAt">;
 
-// --- 2. SERVICE ---
-
 export const categoryService = {
-  // ==========================================
   // PUBLIC (Dành cho Customer/Guest)
-  // ==========================================
 
   /**
    * Lấy danh sách danh mục (Thường dùng cho Menu/Trang chủ)
@@ -32,9 +26,7 @@ export const categoryService = {
     return res.data;
   },
 
-  // ==========================================
   // ADMIN (Dành cho Quản trị viên)
-  // ==========================================
 
   /**
    * Lấy danh sách danh mục có phân trang & tìm kiếm

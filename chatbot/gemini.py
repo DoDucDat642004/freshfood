@@ -1,342 +1,326 @@
-# pip install google-genai faiss-cpu sentence-transformers fastapi uvicorn
+"""FreshFood Gemini RAG chatbot FastAPI service."""
+
+import asyncio
+from contextlib import asynccontextmanager
+from datetime import datetime
+import json
+import logging
 import os
 import re
-import json
-import pickle
-from datetime import datetime
-import numpy as np
+
+import aiofiles
 import faiss
-from google import genai
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
-from sentence_transformers import SentenceTransformer
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
-import aiofiles
+from google import genai
+import numpy as np
+from pydantic import BaseModel, Field
+from sentence_transformers import SentenceTransformer
 
-# --- CẤU HÌNH ỨNG DỤNG ---
+logger = logging.getLogger("freshfood.chatbot")
 
-# Khởi tạo FastAPI
-app = FastAPI()
-
-# Cấu hình CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# Cấu hình Gemini Client
-# terminal : export GEMINI_API_KEY=...
-api_key = os.getenv("GEMINI_API_KEY")
-if not api_key:
-    raise ValueError("GEMINI_API_KEY environment variable is not set")
-client = genai.Client(api_key=api_key)
-
-# Cấu hình đường dẫn lưu Cache
 CACHE_DIR = "./cache"
 INDEX_FILE = os.path.join(CACHE_DIR, "faiss.index")
-DOCS_FILE = os.path.join(CACHE_DIR, "documents.pkl")
+DOCS_FILE = os.path.join(CACHE_DIR, "documents.json")
+EMBEDDING_MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+_HTML_TAG_RE = re.compile(r"<.*?>")
+DEFAULT_CORS_ORIGINS = ("http://localhost:3000", "http://127.0.0.1:3000")
 
-# Biến toàn cục lưu trạng thái RAG
-rag_db = {
-    "documents": [],  # Danh sách văn bản gốc
-    "index": None,    # Chỉ mục tìm kiếm FAISS
-    "model": None     # Model Embedding
+DATA_FILES = {
+    "products": ["./data/database.products.json"],
+    "blogs": ["./data/database.blogs.json"],
+    "categories": ["./data/database.categories.json"],
+    "coupons": ["./data/database.coupons.json"],
 }
 
-# --- CÁC HÀM TIỆN ÍCH (HELPER FUNCTIONS) ---
+rag_db: dict[str, object] = {
+    "documents": [],
+    "index": None,
+    "model": None,
+    "client": None,
+}
 
-def clean_html(raw_html):
-    """Loại bỏ các thẻ HTML khỏi chuỗi văn bản."""
+
+def _parse_cors_origins() -> list[str]:
+    raw = os.getenv("CORS_ALLOW_ORIGINS", ",".join(DEFAULT_CORS_ORIGINS))
+    origins = [
+        item.strip()
+        for item in raw.split(",")
+        if item.strip() and item.strip() != "*"
+    ]
+    return origins or list(DEFAULT_CORS_ORIGINS)
+
+
+def _get_gemini_client() -> genai.Client:
+    cached = rag_db.get("client")
+    if isinstance(cached, genai.Client):
+        return cached
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise RuntimeError("GEMINI_API_KEY environment variable is not set")
+    client = genai.Client(api_key=api_key)
+    rag_db["client"] = client
+    return client
+
+
+def clean_html(raw_html: str | None) -> str:
+    """Strip HTML tags from rich-text descriptions."""
     if not raw_html:
         return ""
-    cleanr = re.compile('<.*?>')
-    cleantext = re.sub(cleanr, '', raw_html)
-    return cleantext.strip()
+    return _HTML_TAG_RE.sub("", raw_html).strip()
 
-def format_price(value):
-    """Định dạng giá tiền sang kiểu Việt Nam (VD: 100.000 đ)."""
-    return "{:,.0f} đ".format(value).replace(",", ".")
 
-def parse_mongo_date(date_obj):
-    """Chuyển đổi đối tượng ngày tháng từ MongoDB sang chuỗi dd/mm/yyyy."""
+def format_price(value: float | int) -> str:
+    """Format numeric VND amounts using dot thousands separators."""
+    return f"{value:,.0f} đ".replace(",", ".")
+
+
+def parse_mongo_date(date_obj: object) -> str:
+    """Convert a MongoDB Extended JSON `$date` payload into dd/mm/yyyy."""
     if not date_obj:
         return "Không thời hạn"
     if isinstance(date_obj, str):
         return date_obj
-    # Xử lý định dạng MongoDB {$date: "..."}
-    if isinstance(date_obj, dict) and '$date' in date_obj:
+    if isinstance(date_obj, dict) and "$date" in date_obj:
+        raw_date = str(date_obj["$date"])
         try:
-            # Cắt bỏ phần mili giây nếu cần hoặc parse ISO
-            dt_str = date_obj['$date'].replace('Z', '+00:00')
-            dt = datetime.fromisoformat(dt_str)
+            dt = datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
             return dt.strftime("%d/%m/%Y")
-        except Exception:
-            return str(date_obj['$date'])
+        except ValueError:
+            return raw_date
     return str(date_obj)
 
-# --- HÀM XỬ LÝ RAG CHÍNH ---
 
-def load_and_index_data(force_refresh=False):
-    """
-    Tải dữ liệu, tạo embedding và index FAISS.
-    Args:
-        force_refresh (bool): Nếu True, xóa cache cũ và tạo lại từ đầu.
-    """
-    
-    # 0. Load Model Embedding
-    model_name = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-    print(f"Đang tải model embedding: {model_name}...")
+def _load_json_records(candidates: list[str], label: str) -> list[dict]:
+    path = next((candidate for candidate in candidates if os.path.exists(candidate)), None)
+    if not path:
+        return []
     try:
-        model = SentenceTransformer(model_name)
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+        if isinstance(data, list):
+            logger.info("Loaded %d %s records from %s", len(data), label, path)
+            return data
+    except (OSError, json.JSONDecodeError) as exc:
+        logger.warning("Failed to load %s JSON from %s: %s", label, path, exc)
+    return []
+
+
+def _format_product_docs(products: list[dict]) -> list[str]:
+    docs: list[str] = []
+    for product in products:
+        if product.get("isDeleted"):
+            continue
+        nutrition = ", ".join(
+            f"{item.get('label', '')}: {item.get('value', '')}"
+            for item in product.get("nutrition", [])
+        )
+        tags = ", ".join(product.get("tags", []))
+        desc = clean_html(product.get("description", ""))
+        docs.append(
+            f"[SẢN PHẨM] {product['name']}\n"
+            f"- Giá: {format_price(product.get('price', 0))} (Gốc: {format_price(product.get('originalPrice', 0))})\n"
+            f"- Đơn vị: {product.get('unit', '')}\n"
+            f"- Đặc điểm: {product.get('shortDescription', '')}. {desc[:500]}...\n"
+            f"- Dinh dưỡng: {nutrition}\n"
+            f"- Bảo quản: {product.get('preservation', '')}\n"
+            f"- Từ khóa: {tags}"
+        )
+    return docs
+
+
+def _format_category_docs(categories: list[dict]) -> list[str]:
+    docs: list[str] = []
+    for category in categories:
+        if not category.get("isActive") or category.get("isDeleted"):
+            continue
+        docs.append(
+            f"[DANH MỤC] {category['name']}\n"
+            f"- Mô tả: {category.get('description', '')}"
+        )
+    return docs
+
+
+def _format_blog_docs(blogs: list[dict]) -> list[str]:
+    docs: list[str] = []
+    for blog in blogs:
+        if not blog.get("isPublished") or blog.get("isDeleted"):
+            continue
+        content_clean = clean_html(blog.get("content", ""))
+        tags = ", ".join(blog.get("tags", []))
+        docs.append(
+            f"[BÀI VIẾT/MẸO VẶT] {blog['title']}\n"
+            f"- Chủ đề: {blog.get('category', '')}\n"
+            f"- Tóm tắt: {blog.get('shortDescription', '')}\n"
+            f"- Nội dung chính: {content_clean[:800]}...\n"
+            f"- Từ khóa: {tags}"
+        )
+    return docs
+
+
+def _format_coupon_docs(coupons: list[dict]) -> list[str]:
+    docs: list[str] = []
+    for coupon in coupons:
+        if not coupon.get("isActive") or coupon.get("isDeleted"):
+            continue
+        if coupon.get("type") == "PERCENT":
+            val_str = f"{coupon.get('value')}%"
+        else:
+            val_str = format_price(coupon.get("value", 0))
+        expiry = parse_mongo_date(coupon.get("expiryDate"))
+        usage_limit = coupon.get("usageLimit", 0)
+        if usage_limit == 0:
+            limit_info = "Không giới hạn"
+        else:
+            limit_info = f"Còn {usage_limit - coupon.get('usedCount', 0)} lượt"
+        docs.append(
+            f"[MÃ GIẢM GIÁ/VOUCHER] Mã: {coupon['code']}\n"
+            f"- Ưu đãi: Giảm {val_str}\n"
+            f"- Mô tả: {coupon.get('description', '')}\n"
+            f"- Hạn sử dụng: {expiry}\n"
+            f"- Tình trạng lượt dùng: {limit_info}"
+        )
+    return docs
+
+
+def _try_restore_cache() -> bool:
+    if not (os.path.exists(INDEX_FILE) and os.path.exists(DOCS_FILE)):
+        return False
+    try:
+        index = faiss.read_index(INDEX_FILE)
+        with open(DOCS_FILE, encoding="utf-8") as handle:
+            documents = json.load(handle)
+        if not isinstance(documents, list) or not all(isinstance(x, str) for x in documents):
+            raise ValueError("Cached documents payload must be a list of strings")
+        rag_db["index"] = index
+        rag_db["documents"] = documents
+        logger.info("Restored %d indexed documents from %s", len(documents), CACHE_DIR)
+        return True
+    except (OSError, ValueError, RuntimeError) as exc:
+        logger.warning("Cache restore failed (%s); rebuilding FAISS index", exc)
+        return False
+
+
+def _collect_all_documents() -> list[str]:
+    documents: list[str] = []
+    documents.extend(_format_product_docs(_load_json_records(DATA_FILES["products"], "products")))
+    documents.extend(_format_category_docs(_load_json_records(DATA_FILES["categories"], "categories")))
+    documents.extend(_format_blog_docs(_load_json_records(DATA_FILES["blogs"], "blogs")))
+    documents.extend(_format_coupon_docs(_load_json_records(DATA_FILES["coupons"], "coupons")))
+    if not documents:
+        logger.warning("No source records found; indexing fallback placeholder")
+        return ["Chưa có dữ liệu."]
+    return documents
+
+
+def load_and_index_data(force_refresh: bool = False) -> None:
+    """Load embedding model and restore or build the local FAISS document index."""
+    try:
+        model = SentenceTransformer(EMBEDDING_MODEL_NAME)
         rag_db["model"] = model
-    except Exception as e:
-        print(f"Lỗi tải model embedding: {e}")
+    except (OSError, RuntimeError, ValueError) as exc:
+        logger.error("Failed to load embedding model %s: %s", EMBEDDING_MODEL_NAME, exc)
         return
 
-    # 1. Kiểm tra Cache
-    if not force_refresh and os.path.exists(INDEX_FILE) and os.path.exists(DOCS_FILE):
-        print("Đang tải dữ liệu từ cache ./cache...")
-        try:
-            # Load Index FAISS
-            index = faiss.read_index(INDEX_FILE)
-            
-            # Load Documents
-            with open(DOCS_FILE, "rb") as f:
-                documents = pickle.load(f)
-            
-            rag_db["index"] = index
-            rag_db["documents"] = documents
-            print(f"Đã khôi phục {len(documents)} tài liệu từ Cache. Sẵn sàng!")
-            return 
-        except Exception as e:
-            print(f"Lỗi đọc cache ({e}). Sẽ tiến hành tạo lại dữ liệu mới...")
+    if not force_refresh and _try_restore_cache():
+        return
 
-    # 2. Nạp và xử lý dữ liệu gốc
-    print("Đang nạp và xử lý dữ liệu gốc từ JSON...")
-    
-    # Tạo thư mục cache nếu chưa có
-    if not os.path.exists(CACHE_DIR):
-        os.makedirs(CACHE_DIR)
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    documents = _collect_all_documents()
 
-    documents = []
-    
-    # Định nghĩa đường dẫn file
-    files = {
-        "products": ["./data/database.products.json"],
-        "blogs": ["./data/database.blogs.json"],
-        "categories": ["./data/database.categories.json"],
-        "coupons": ["./data/database.coupons.json"]
-    }
-
-    def get_valid_path(paths):
-        for p in paths:
-            if os.path.exists(p): return p
-        return None
-
-    # Load Products
-    path = get_valid_path(files["products"])
-    if path:
-        try:
-            with open(path, encoding="utf-8") as f:
-                products = json.load(f)
-                for p in products:
-                    if p.get('isDeleted'): continue 
-
-                    nutrition = ", ".join([f"{n.get('label','')}: {n.get('value','')}" for n in p.get('nutrition', [])])
-                    tags = ", ".join(p.get('tags', []))
-                    desc = clean_html(p.get('description', ''))
-                    
-                    doc = (
-                        f"[SẢN PHẨM] {p['name']}\n"
-                        f"- Giá: {format_price(p.get('price', 0))} (Gốc: {format_price(p.get('originalPrice', 0))})\n"
-                        f"- Đơn vị: {p.get('unit', '')}\n"
-                        f"- Đặc điểm: {p.get('shortDescription', '')}. {desc[:500]}...\n"
-                        f"- Dinh dưỡng: {nutrition}\n"
-                        f"- Bảo quản: {p.get('preservation', '')}\n"
-                        f"- Từ khóa: {tags}"
-                    )
-                    documents.append(doc)
-            print(f"Đã load {len(products)} sản phẩm.")
-        except Exception as e:
-            print(f"Lỗi đọc Products: {e}")
-
-    # Load Categories
-    path = get_valid_path(files["categories"])
-    if path:
-        try:
-            with open(path, encoding="utf-8") as f:
-                cats = json.load(f)
-                for c in cats:
-                    if not c.get('isActive') or c.get('isDeleted'): continue
-
-                    doc = (
-                        f"[DANH MỤC] {c['name']}\n"
-                        f"- Mô tả: {c.get('description', '')}"
-                    )
-                    documents.append(doc)
-            print(f"Đã load {len(cats)} danh mục.")
-        except Exception as e:
-            print(f"Lỗi đọc Categories: {e}")
-
-    # Load Blogs
-    path = get_valid_path(files["blogs"])
-    if path:
-        try:
-            with open(path, encoding="utf-8") as f:
-                blogs = json.load(f)
-                for b in blogs:
-                    if not b.get('isPublished') or b.get('isDeleted'): continue
-
-                    content_clean = clean_html(b.get('content', ''))
-                    tags = ", ".join(b.get('tags', []))
-                    
-                    doc = (
-                        f"[BÀI VIẾT/MẸO VẶT] {b['title']}\n"
-                        f"- Chủ đề: {b.get('category', '')}\n"
-                        f"- Tóm tắt: {b.get('shortDescription', '')}\n"
-                        f"- Nội dung chính: {content_clean[:800]}...\n"
-                        f"- Từ khóa: {tags}"
-                    )
-                    documents.append(doc)
-            print(f"Đã load {len(blogs)} bài viết.")
-        except Exception as e:
-            print(f"Lỗi đọc Blogs: {e}")
-
-    # Load Coupons
-    path = get_valid_path(files["coupons"])
-    if path:
-        try:
-            with open(path, encoding="utf-8") as f:
-                coupons = json.load(f)
-                for c in coupons:
-                    if not c.get('isActive') or c.get('isDeleted'): continue
-                    
-                    if c.get('type') == 'PERCENT':
-                        val_str = f"{c.get('value')}%"
-                    else:
-                        val_str = format_price(c.get('value', 0))
-
-                    expiry = parse_mongo_date(c.get('expiryDate'))
-                    
-                    limit_info = "Không giới hạn" if c.get('usageLimit', 0) == 0 else f"Còn {c['usageLimit'] - c.get('usedCount', 0)} lượt"
-
-                    doc = (
-                        f"[MÃ GIẢM GIÁ/VOUCHER] Mã: {c['code']}\n"
-                        f"- Ưu đãi: Giảm {val_str}\n"
-                        f"- Mô tả: {c.get('description', '')}\n"
-                        f"- Hạn sử dụng: {expiry}\n"
-                        f"- Tình trạng lượt dùng: {limit_info}"
-                    )
-                    documents.append(doc)
-            print(f"Đã load {len(coupons)} mã giảm giá.")
-        except Exception as e:
-            print(f"Lỗi đọc Coupons: {e}")
-
-    if not documents:
-        print("Cảnh báo: Không có dữ liệu nào được nạp!")
-        documents = ["Chưa có dữ liệu."]
-
-    # 3. Tạo Index FAISS
-    print("Đang tạo index FAISS...")
     try:
-        vectors = model.encode(documents)
-        # Chuyển đổi sang float32 nếu chưa phải
-        vectors = np.array(vectors).astype("float32")
-        
+        vectors = np.asarray(model.encode(documents), dtype="float32")
         index = faiss.IndexFlatL2(vectors.shape[1])
         index.add(vectors)
-
-        # Lưu cache
-        print("Đang lưu cache...")
         faiss.write_index(index, INDEX_FILE)
-        with open(DOCS_FILE, "wb") as f:
-            pickle.dump(documents, f)
-
-        # Cập nhật state
+        with open(DOCS_FILE, "w", encoding="utf-8") as handle:
+            json.dump(documents, handle, ensure_ascii=False)
         rag_db["documents"] = documents
         rag_db["index"] = index
-        print(f"AI Service đã sẵn sàng! Tổng cộng {len(documents)} tài liệu đã được index.")
-    except Exception as e:
-        print(f"Lỗi tạo index: {e}")
+        logger.info("Indexed and cached %d documents", len(documents))
+    except (OSError, RuntimeError, ValueError) as exc:
+        logger.error("Failed to build FAISS index: %s", exc)
 
-def retrieve_context(query, k=3):
-    """Truy xuất các văn bản liên quan dựa trên query."""
-    model = rag_db["model"]
-    index = rag_db["index"]
-    documents = rag_db["documents"]
-    
-    if not model or not index:
+
+def retrieve_context(query: str, k: int = 3) -> str:
+    """Retrieve the top-k matching store documents for a customer query."""
+    model = rag_db.get("model")
+    index = rag_db.get("index")
+    documents = rag_db.get("documents")
+    if not isinstance(model, SentenceTransformer) or index is None or not isinstance(documents, list):
         return "Hệ thống đang khởi động..."
 
     try:
-        q_vec = model.encode([query])
-        q_vec = np.array(q_vec).astype("float32")
-        
-        _, idx = index.search(q_vec, k)
-        
-        results = [documents[i] for i in idx[0] if i < len(documents)]
+        query_vec = np.asarray(model.encode([query]), dtype="float32")
+        _, indices = index.search(query_vec, k)
+        results = [documents[i] for i in indices[0] if 0 <= i < len(documents)]
         return "\n".join(results)
-    except Exception as e:
-        print(f"Lỗi truy xuất context: {e}")
+    except (RuntimeError, ValueError) as exc:
+        logger.warning("Context retrieval failed: %s", exc)
         return ""
 
-# --- API ENDPOINTS ---
 
-@app.on_event("startup")
-def startup_event():
-    load_and_index_data(force_refresh=False)
+@asynccontextmanager
+async def _lifespan(_: FastAPI):
+    await asyncio.to_thread(load_and_index_data, False)
+    yield
+
+
+app = FastAPI(lifespan=_lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_parse_cors_origins(),
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
+)
+
 
 @app.get("/", response_class=HTMLResponse)
 async def home():
-    async with aiofiles.open("./templates/index.html", mode="r", encoding="utf-8") as f:
-        html_content = await f.read()
-        
+    async with aiofiles.open("./templates/index.html", mode="r", encoding="utf-8") as handle:
+        html_content = await handle.read()
     return HTMLResponse(content=html_content)
 
+
 class ChatRequest(BaseModel):
-    question: str
+    question: str = Field(..., min_length=1, max_length=2000)
+
 
 @app.post("/chat")
 def chat(request: ChatRequest):
+    question = request.question.strip()
+    if not question:
+        raise HTTPException(status_code=422, detail="Câu hỏi không được để trống.")
+    context = retrieve_context(question, k=4)
+    prompt = (
+        "Bạn là trợ lý ảo chuyên nghiệp của cửa hàng thực phẩm sạch FreshFood.\n\n"
+        "DỮ LIỆU TÌM THẤY TỪ CỬA HÀNG:\n"
+        "---------------------\n"
+        f"{context}\n"
+        "---------------------\n\n"
+        "YÊU CẦU TRẢ LỜI:\n"
+        "1. Dựa CHÍNH XÁC vào dữ liệu trên để trả lời.\n"
+        "2. Nếu khách hỏi món ăn, hãy gợi ý món dựa trên nguyên liệu có trong dữ liệu.\n"
+        "3. Đối với sản phẩm, tuyệt đối KHÔNG bịa đặt giá cả nếu không có trong dữ liệu.\n"
+        "4. Tư vấn nhiệt tình cho khách hàng về bữa ăn, sức khỏe và đời sống.\n"
+        "5. Trả lời ngắn gọn, thân thiện, sử dụng biểu tượng phù hợp.\n\n"
+        f"Câu hỏi của khách: {question}"
+    )
+
     try:
-        user_query = request.question
-            
-        # 1. Tìm thông tin liên quan (RAG)
-        context = retrieve_context(user_query, k=4)
-
-        # 2. Tạo Prompt
-        prompt = f"""
-            Bạn là trợ lý ảo chuyên nghiệp của cửa hàng thực phẩm sạch FreshFood.
-            
-            DỮ LIỆU TÌM THẤY TỪ CỬA HÀNG:
-            ---------------------
-            {context}
-            ---------------------
-            
-            YÊU CẦU TRẢ LỜI:
-            1. Dựa CHÍNH XÁC vào dữ liệu trên để trả lời.
-            2. Nếu khách hỏi món ăn, hãy gợi ý món dựa trên nguyên liệu có trong dữ liệu (ví dụ: có thịt heo -> gợi ý thịt kho tàu).
-            3. Đối với sản phẩm, tuyệt đối KHÔNG bịa đặt giá cả nếu không có trong dữ liệu.
-            4. Hãy tư vấn nhiệt tình cho khách hàng về tư vấn bữa ăn, sức khỏe, đời sống, ...
-            5. Trả lời ngắn gọn, thân thiện, sử dụng Emoji phù hợp 🌿🍎.
-            
-            Câu hỏi của khách: {user_query}
-        """
-
+        client = _get_gemini_client()
         response = client.models.generate_content(
             model="gemini-2.5-flash",
             contents=prompt,
         )
-        
         return {
             "answer": response.text,
-            "context_used": context
+            "context_used": context,
         }
-    except Exception as e:
-        print(f"Lỗi xử lý chat: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-# uvicorn filename:app --reload
+    except Exception as exc:
+        logger.exception("Failed to process /chat request")
+        raise HTTPException(
+            status_code=500,
+            detail="Không thể xử lý yêu cầu tư vấn lúc này.",
+        ) from exc

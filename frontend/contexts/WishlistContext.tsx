@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { userService } from "@/services/user.service";
 import { Product } from "@/services/product.service";
 
-// --- 1. ĐỊNH NGHĨA TYPES ---
 type WishlistContextType = {
   wishlist: Product[];
   toggleWishlist: (product: Product) => Promise<void>;
@@ -15,18 +14,15 @@ type WishlistContextType = {
   loading: boolean;
 };
 
-// --- 2. KHỞI TẠO CONTEXT ---
 const WishlistContext = createContext<WishlistContextType | undefined>(
   undefined
 );
 
-// --- 3. PROVIDER COMPONENT ---
 export function WishlistProvider({ children }: { children: React.ReactNode }) {
   // State quản lý danh sách yêu thích
   const [wishlist, setWishlist] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // --- A. LOAD DATA (FETCHING) ---
   useEffect(() => {
     const fetchWishlist = async () => {
       // Kiểm tra token (Chỉ load khi đã đăng nhập)
@@ -57,8 +53,6 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
 
     fetchWishlist();
   }, []);
-
-  // --- B. HANDLERS  ---
 
   // Hàm thêm/xóa yêu thích
   const toggleWishlist = async (product: Product) => {
@@ -112,7 +106,6 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     return wishlist.some((p) => p._id === productId);
   };
 
-  // --- C. RENDER ---
   return (
     <WishlistContext.Provider
       value={{ wishlist, toggleWishlist, isInWishlist, loading }}
@@ -122,7 +115,6 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-// --- 4. CUSTOM HOOK ---
 export const useWishlist = () => {
   const context = useContext(WishlistContext);
   if (!context) {

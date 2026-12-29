@@ -1,23 +1,18 @@
 "use client";
 
-import React, { useMemo } from "react";
 import Link from "next/link";
-import Image from "next/image";
 
 // 1. Icons & UI Components
 import { Trash2, Minus, Plus, ArrowRight, ShoppingBag } from "lucide-react";
 import RevealOnScroll from "@/app/components/ui/RevealOnScroll";
 import { useCart } from "@/contexts/CartContext";
 
-// --- CẤU HÌNH HẰNG SỐ (CONSTANTS) ---
 const FREESHIP_THRESHOLD = 500000; // Ngưỡng miễn phí vận chuyển (500k)
 const BASE_SHIPPING_FEE = 30000; // Phí ship cơ bản
 
 export default function CartPage() {
-  // --- STATE & HOOKS ---
   const { cart, removeFromCart, updateQuantity, totalPrice } = useCart();
 
-  // --- LOGIC TÍNH TOÁN ---
   // 1. Tính phí ship
   const shippingFee = totalPrice >= FREESHIP_THRESHOLD ? 0 : BASE_SHIPPING_FEE;
 
@@ -30,7 +25,6 @@ export default function CartPage() {
     (totalPrice / FREESHIP_THRESHOLD) * 100
   );
 
-  // --- HELPER: RENDER ẢNH SẢN PHẨM ---
   const renderItemImage = (item: any) => {
     const isValidUrl =
       item.image &&
@@ -49,7 +43,6 @@ export default function CartPage() {
     return <span>{item.image || "📦"}</span>;
   };
 
-  // --- RENDER: EMPTY STATE (GIỎ HÀNG TRỐNG) ---
   if (cart.length === 0) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 text-center p-4 animate-fade-up">
@@ -72,7 +65,6 @@ export default function CartPage() {
     );
   }
 
-  // --- RENDER: MAIN CONTENT ---
   return (
     <div className="min-h-screen bg-gray-50 py-10 font-sans">
       <div className="container mx-auto px-4">
@@ -242,7 +234,6 @@ export default function CartPage() {
   );
 }
 
-// --- SUB COMPONENTS ---
 function ShieldCheckIcon() {
   return (
     <svg

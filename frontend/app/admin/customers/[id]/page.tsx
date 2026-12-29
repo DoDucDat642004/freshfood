@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -20,7 +20,6 @@ import {
 import { userService, User } from "@/services/user.service";
 import { orderService } from "@/services/order.service";
 
-// --- HELPER: MÀU TRẠNG THÁI ĐƠN HÀNG ---
 const getOrderStatusStyle = (status: string) => {
   switch (status) {
     case "COMPLETED":
@@ -69,7 +68,6 @@ export default function CustomerDetailPage() {
     fetchData();
   }, [userId]);
 
-  // --- RENDER LOADING STATE ---
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] text-gray-500">
@@ -79,7 +77,6 @@ export default function CustomerDetailPage() {
     );
   }
 
-  // --- RENDER ERROR / NOT FOUND STATE ---
   if (!user) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] text-gray-500">
@@ -97,7 +94,6 @@ export default function CustomerDetailPage() {
     );
   }
 
-  // --- RENDER MAIN CONTENT ---
   return (
     <div className="text-slate-800 pb-20 animate-fade-in font-sans">
       {/* HEADER: Breadcrumb & Title */}

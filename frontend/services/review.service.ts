@@ -1,8 +1,6 @@
 import api from "@/lib/axios";
 import { Product } from "./product.service";
 
-// --- 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU (INTERFACES) ---
-
 // Cấu trúc dữ liệu Review trả về từ Backend
 export interface Review {
   _id: string;
@@ -36,12 +34,8 @@ export interface UpdateReviewDto {
   images?: string[];
 }
 
-// --- 2. SERVICE ---
-
 export const reviewService = {
-  // ==========================================
   // CUSTOMER (Dành cho Khách hàng)
-  // ==========================================
 
   /**
    * Tạo đánh giá mới
@@ -76,9 +70,7 @@ export const reviewService = {
     return res.data;
   },
 
-  // ==========================================
   // ADMIN (Dành cho Quản trị viên)
-  // ==========================================
 
   /**
    * Admin trả lời đánh giá

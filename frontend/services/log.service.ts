@@ -1,7 +1,5 @@
 import api from "@/lib/axios";
 
-// --- 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU (INTERFACES) ---
-
 export interface AuditLog {
   _id: string;
   action: string; // Hành động (CREATE, UPDATE, DELETE)
@@ -16,8 +14,6 @@ export interface AuditLog {
   newValue?: any; // Dữ liệu mới
   createdAt: string;
 }
-
-// --- 2. SERVICE ---
 
 export const logService = {
   /**

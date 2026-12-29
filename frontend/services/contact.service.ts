@@ -1,7 +1,5 @@
 import api from "@/lib/axios";
 
-// --- 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU (INTERFACES) ---
-
 // Cấu trúc dữ liệu của một liên hệ trong Database
 export interface Contact {
   _id: string;
@@ -23,12 +21,8 @@ export interface CreateContactDto {
   message: string;
 }
 
-// --- 2. SERVICE ---
-
 export const contactService = {
-  // ==========================================
   // PUBLIC (Dành cho Khách hàng)
-  // ==========================================
 
   /**
    * Gửi thư liên hệ mới
@@ -39,9 +33,7 @@ export const contactService = {
     return res.data;
   },
 
-  // ==========================================
   // ADMIN (Dành cho Quản trị viên)
-  // ==========================================
 
   /**
    * Lấy danh sách liên hệ

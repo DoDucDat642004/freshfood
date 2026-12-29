@@ -1,7 +1,6 @@
 "use client";
 
-// --- 1. IMPORTS ---
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Loader2, ShoppingCart } from "lucide-react";
 
@@ -14,7 +13,6 @@ import RevealOnScroll from "@/app/components/ui/RevealOnScroll";
 import Pagination from "@/app/components/pagination";
 
 export default function PromotionsPage() {
-  // --- 2. STATE MANAGEMENT ---
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [products, setProducts] = useState<any[]>([]); // Có thể thay any bằng Interface Product
@@ -22,15 +20,12 @@ export default function PromotionsPage() {
 
   const { addToCart } = useCart();
 
-  // --- 3. HELPER FUNCTIONS ---
-
   // Tính phần trăm giảm giá
   const calculateDiscount = (price: number, originalPrice: number) => {
     if (!originalPrice || originalPrice <= price) return 0;
     return Math.round((1 - price / originalPrice) * 100);
   };
 
-  // --- 4. DATA FETCHING ---
   useEffect(() => {
     const loadData = async () => {
       setLoading(true);
@@ -52,7 +47,6 @@ export default function PromotionsPage() {
     loadData();
   }, [page]);
 
-  // --- 5. RENDER UI ---
   return (
     <div className="min-h-screen bg-gray-50 py-10 font-sans text-slate-800">
       <div className="container mx-auto px-4">

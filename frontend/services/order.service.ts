@@ -1,7 +1,5 @@
 import api from "@/lib/axios";
 
-// --- 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU (INTERFACES) ---
-
 export interface OrderAddress {
   city: string;
   district: string;
@@ -49,12 +47,8 @@ interface OrderResponse {
   lastPage: number;
 }
 
-// --- 2. SERVICE ---
-
 export const orderService = {
-  // ==========================================
   // CUSTOMER (Dành cho Khách hàng)
-  // ==========================================
 
   /**
    * Tạo đơn hàng mới
@@ -92,9 +86,7 @@ export const orderService = {
     return response.data;
   },
 
-  // ==========================================
   // ADMIN (Dành cho Quản trị viên)
-  // ==========================================
 
   /**
    * Lấy tất cả đơn hàng

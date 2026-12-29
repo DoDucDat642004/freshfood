@@ -1,7 +1,5 @@
 import api from "@/lib/axios";
 
-// --- 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU (INTERFACES) ---
-
 export interface Blog {
   _id: string;
   title: string;
@@ -17,14 +15,19 @@ export interface Blog {
   updatedAt?: string;
 }
 
+interface BlogResponse {
+  data: Blog[];
+  total: number;
+  page: number;
+  lastPage: number;
+}
+
 // DTO (Data Transfer Object) cho Create/Update
 // Omit loại bỏ các trường hệ thống không được phép sửa thủ công
 type BlogPayload = Omit<
   Blog,
   "_id" | "createdAt" | "updatedAt" | "author" | "__v"
 >;
-
-// --- 2. HELPERS (Hàm hỗ trợ) ---
 
 /**
  * Hàm lọc bỏ các trường hệ thống (System fields) khỏi payload
@@ -35,12 +38,8 @@ const sanitizePayload = (data: any): BlogPayload => {
   return cleanData;
 };
 
-// --- 3. SERVICE ---
-
 export const blogService = {
-  // ==========================================
   // ADMIN (QUẢN LÝ)
-  // ==========================================
 
   /**
    * Lấy danh sách bài viết (Có phân trang & tìm kiếm)
@@ -49,7 +48,7 @@ export const blogService = {
    * keyword Từ khóa tìm kiếm (Title)
    */
   getAll: async (page: number, limit: number, keyword: string) => {
-    const res = await api.get("/blogs", {
+    const res = await api.get<BlogResponse>("/blogs", {
       params: { page, limit, keyword },
     });
     return res.data; // Trả về { data: Blog[], total, lastPage... }
@@ -81,15 +80,13 @@ export const blogService = {
     return res.data;
   },
 
-  // ==========================================
   // PUBLIC / CUSTOMER (HIỂN THỊ)
-  // ==========================================
 
   /**
    * Lấy danh sách bài viết ĐÃ XUẤT BẢN (Cho trang tin tức khách hàng)
    */
   getPublished: async (page: number, limit: number = 9) => {
-    const res = await api.get<Blog[]>("/blogs/published", {
+    const res = await api.get<BlogResponse>("/blogs/published", {
       params: { page, limit },
     });
     return res.data;

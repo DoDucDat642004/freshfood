@@ -1,7 +1,6 @@
 "use client";
 
-// --- 1. IMPORTS ---
-import React, { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
@@ -15,13 +14,11 @@ import {
   PackageCheck,
 } from "lucide-react";
 
-export default function ThankYouPage() {
-  // --- 2. HOOKS & STATE ---
+function ThankYouPageContent() {
   const searchParams = useSearchParams();
   // Lấy mã đơn hàng từ URL (?orderId=654abc...)
   const orderId = searchParams.get("orderId");
 
-  // --- 3. EFFECTS (CONFETTI ANIMATION) ---
   useEffect(() => {
     // Cấu hình thời gian bắn pháo (3 giây)
     const duration = 3 * 1000;
@@ -60,7 +57,6 @@ export default function ThankYouPage() {
     return () => clearInterval(interval);
   }, []);
 
-  // --- 4. RENDER ---
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="max-w-2xl w-full bg-white rounded-3xl shadow-xl overflow-hidden animate-fade-up">
@@ -149,7 +145,7 @@ export default function ThankYouPage() {
               Về trang chủ
             </Link>
             <Link
-              href={`/profile/orders/${orderId}`}
+              href={orderId ? `/profile/orders/${orderId}` : "/profile/orders"}
               className="flex-1 bg-slate-900 hover:bg-green-600 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition shadow-lg shadow-slate-200"
             >
               <ShoppingBag size={18} />
@@ -159,5 +155,13 @@ export default function ThankYouPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ThankYouPage() {
+  return (
+    <Suspense fallback={<div role="status" className="p-8 text-center text-gray-500">Đang tải...</div>}>
+      <ThankYouPageContent />
+    </Suspense>
   );
 }

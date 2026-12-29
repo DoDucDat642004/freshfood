@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { userService, User } from "@/services/user.service";
 import {
   Lock,
@@ -16,16 +16,13 @@ import AdminSearch from "@/app/components/admin/search";
 import Pagination from "@/app/components/pagination";
 
 export default function AdminCustomersPage() {
-  // --- STATE QUẢN LÝ DỮ LIỆU ---
   const [customers, setCustomers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // --- STATE PHÂN TRANG & TÌM KIẾM ---
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // --- API: LOAD DATA ---
   const loadData = async () => {
     setLoading(true);
     try {
@@ -51,7 +48,6 @@ export default function AdminCustomersPage() {
     loadData();
   }, [page, searchQuery]);
 
-  // --- HANDLER: KHÓA / MỞ KHÓA TÀI KHOẢN ---
   const handleToggleStatus = async (user: User) => {
     try {
       await userService.updateStatus(user._id, !user.isActive);
@@ -64,7 +60,6 @@ export default function AdminCustomersPage() {
     }
   };
 
-  // --- HANDLER: XÓA TÀI KHOẢN ---
   const handleDelete = async (id: string) => {
     if (
       confirm("Cảnh báo: Bạn có chắc chắn muốn xóa vĩnh viễn khách hàng này?")

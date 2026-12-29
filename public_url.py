@@ -1,22 +1,30 @@
-from pyngrok import ngrok
+"""Expose local port 3000 over an explicit opt-in ngrok tunnel."""
+
+import logging
+import os
 import time
 
+from pyngrok import ngrok
+
+logger = logging.getLogger(__name__)
+
+
 def main() -> None:
-    """
-    Mở public URL dùng ngrok cho localhost:3000.
-    """
-    ngrok.set_auth_token("TOKEN")
+    token = os.environ.get("NGROK_AUTH_TOKEN", "").strip()
+    if not token:
+        raise RuntimeError("Set NGROK_AUTH_TOKEN before starting the public tunnel.")
 
-    # Tạo tunnel
+    logging.basicConfig(level=logging.INFO)
+    ngrok.set_auth_token(token)
     public_url = ngrok.connect(3000, "http")
-    print(f"Public URL: {public_url.public_url}/home")
+    logger.info("Public URL: %s/home", public_url.public_url)
 
-    # Giữ tiến trình chạy
     try:
         while True:
             time.sleep(1)
     except KeyboardInterrupt:
         ngrok.kill()
+
 
 if __name__ == "__main__":
     main()

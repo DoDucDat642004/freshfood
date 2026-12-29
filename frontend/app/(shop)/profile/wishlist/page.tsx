@@ -1,9 +1,7 @@
 "use client";
 
-// =========================================
 // 1. IMPORTS
-// =========================================
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ShoppingCart,
@@ -22,17 +20,12 @@ import { userService } from "@/services/user.service";
 // Components
 import Pagination from "@/app/components/pagination";
 
-// =========================================
 // 2. CONFIGURATIONS
-// =========================================
 const ITEMS_PER_PAGE = 8; // Số lượng sản phẩm yêu thích trên mỗi trang
 
-// =========================================
 // 3. MAIN COMPONENT
-// =========================================
 
 export default function WishlistPage() {
-  // --- A. STATE MANAGEMENT ---
   const [localWishlist, setLocalWishlist] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -40,11 +33,9 @@ export default function WishlistPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
-  // --- B. HOOKS ---
   const { toggleWishlist: contextToggle } = useWishlist(); // Hàm toggle toàn cục
   const { addToCart } = useCart();
 
-  // --- C. FETCH DATA ---
   const fetchWishlist = async () => {
     setLoading(true);
     try {
@@ -70,8 +61,6 @@ export default function WishlistPage() {
     fetchWishlist();
   }, [page]);
 
-  // --- D. HANDLERS ---
-
   // Xử lý xóa sản phẩm khỏi Wishlist
   const handleRemove = async (product: any) => {
     // 1. Gọi Context để update Global state (Header heart count, cache...)
@@ -86,7 +75,6 @@ export default function WishlistPage() {
     }
   };
 
-  // --- E. RENDER: EMPTY STATE ---
   if (!loading && localWishlist.length === 0 && page === 1) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center font-sans py-10 animate-fade-up">
@@ -123,7 +111,6 @@ export default function WishlistPage() {
     );
   }
 
-  // --- F. RENDER: LIST STATE ---
   return (
     <div className="min-h-screen bg-gray-50 py-10 font-sans text-slate-800">
       <div className="container mx-auto px-4">

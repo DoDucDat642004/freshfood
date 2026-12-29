@@ -1,4 +1,3 @@
-import React from "react";
 import { RefreshCcw, Clock, AlertTriangle } from "lucide-react";
 
 /**

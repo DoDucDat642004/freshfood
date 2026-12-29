@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { logService } from "@/services/log.service";
 import {
   Activity,
@@ -14,7 +14,6 @@ import {
 import Pagination from "@/app/components/pagination";
 import AdminSearch from "@/app/components/admin/search";
 
-// --- HELPER: RENDER BADGE FOR ACTION TYPES ---
 const getActionBadge = (action: string) => {
   const styles: Record<string, string> = {
     CREATE: "bg-green-50 text-green-700 border-green-200",
@@ -36,23 +35,18 @@ const getActionBadge = (action: string) => {
 };
 
 export default function AuditLogsPage() {
-  // --- STATE DATA ---
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // --- STATE PAGINATION & SEARCH ---
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // --- STATE FILTERS ---
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
 
-  // --- STATE MODAL ---
   const [selectedLog, setSelectedLog] = useState<any>(null);
 
-  // --- API: LOAD LOGS ---
   const loadData = async () => {
     setLoading(true);
     try {
@@ -82,7 +76,6 @@ export default function AuditLogsPage() {
     loadData();
   }, [page, searchQuery, fromDate, toDate]);
 
-  // --- HANDLER: RESET FILTER ---
   const handleResetFilter = () => {
     setFromDate("");
     setToDate("");

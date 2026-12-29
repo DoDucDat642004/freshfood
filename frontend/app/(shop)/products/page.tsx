@@ -1,9 +1,7 @@
 "use client";
 
-// =========================================
 // 1. IMPORTS
-// =========================================
-import React, { useState, useEffect, useRef } from "react";
+import { Suspense, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -19,19 +17,14 @@ import { useCart } from "@/contexts/CartContext";
 import ProductSkeleton from "@/app/components/ui/ProductSkeleton";
 import Pagination from "@/app/components/pagination";
 
-// =========================================
 // 2. CONFIGURATIONS
-// =========================================
 const ITEMS_PER_PAGE = 9;
 
-export default function ProductsPage() {
-  // --- A. HOOKS & REFS ---
+function ProductsPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const topRef = useRef<HTMLDivElement>(null); // Ref để scroll lên đầu trang
   const { addToCart } = useCart();
-
-  // --- B. STATES ---
 
   // 1. Data States (Dữ liệu hiển thị)
   const [products, setProducts] = useState<Product[]>([]);
@@ -51,8 +44,6 @@ export default function ProductsPage() {
   const [selectedCategory, setSelectedCategory] = useState("Tất cả");
   const [sortOption, setSortOption] = useState("newest");
   const [minRating, setMinRating] = useState(0);
-
-  // --- C. EFFECTS (DATA FETCHING & LOGIC) ---
 
   // 1. Load danh mục
   useEffect(() => {
@@ -136,7 +127,6 @@ export default function ProductsPage() {
     selectedCategory,
   ]);
 
-  // --- D. HANDLERS ---
   const handleApplyPriceFilter = () => {
     setAppliedPrice(priceRange);
     setPage(1);
@@ -150,9 +140,7 @@ export default function ProductsPage() {
     router.push(`/products?category=${encodeURIComponent(catName)}`);
   };
 
-  // =========================================
   // 3. RENDER UI
-  // =========================================
   return (
     <div className="min-h-screen bg-gray-50 py-8 font-sans text-slate-800">
       {/* Anchor để scroll lên đầu */}
@@ -462,5 +450,13 @@ export default function ProductsPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ProductsPage() {
+  return (
+    <Suspense fallback={<div role="status" className="p-8 text-center text-gray-500">Đang tải...</div>}>
+      <ProductsPageContent />
+    </Suspense>
   );
 }

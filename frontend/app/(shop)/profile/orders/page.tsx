@@ -1,9 +1,7 @@
 "use client";
 
-// =========================================
 // 1. IMPORTS
-// =========================================
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -25,9 +23,7 @@ import {
 import { orderService } from "@/services/order.service";
 import RevealOnScroll from "@/app/components/ui/RevealOnScroll";
 
-// =========================================
 // 2. HELPER FUNCTIONS & CONFIG
-// =========================================
 
 /**
  * Lấy cấu hình hiển thị (Màu sắc, Icon, Label) dựa trên trạng thái đơn hàng
@@ -85,17 +81,13 @@ const formatAddress = (addr: any) => {
     .join(", ");
 };
 
-// =========================================
 // 3. MAIN COMPONENT
-// =========================================
 
 export default function MyOrdersPage() {
-  // --- STATE & HOOKS ---
   const router = useRouter();
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // --- EFFECT: LOAD DATA ---
   useEffect(() => {
     const fetchOrders = async () => {
       try {
@@ -121,7 +113,6 @@ export default function MyOrdersPage() {
     fetchOrders();
   }, [router]);
 
-  // --- RENDER: LOADING STATE ---
   if (loading) {
     return (
       <div className="min-h-screen flex justify-center items-center text-green-600 gap-2">
@@ -131,7 +122,6 @@ export default function MyOrdersPage() {
     );
   }
 
-  // --- RENDER: EMPTY STATE ---
   if (orders.length === 0) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-6 text-center animate-fade-up px-4">
@@ -157,7 +147,6 @@ export default function MyOrdersPage() {
     );
   }
 
-  // --- RENDER: ORDER LIST ---
   return (
     <div className="min-h-screen bg-gray-50 py-10 font-sans text-slate-800">
       <div className="container mx-auto px-4 max-w-4xl">

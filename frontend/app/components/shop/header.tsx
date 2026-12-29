@@ -40,14 +40,13 @@ export default function Header() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Load thông tin user
   useEffect(() => {
     const fetchUser = async () => {
       try {
         const data = await userService.getProfile();
         setCurrentUser(data);
-      } catch (error) {
-        console.log("Chưa đăng nhập");
+      } catch {
+        setCurrentUser(null);
       }
     };
     fetchUser();

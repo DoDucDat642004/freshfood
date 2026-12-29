@@ -9,8 +9,6 @@ import React, {
 } from "react";
 import { toast } from "sonner";
 
-// --- 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU (TYPES) ---
-
 type CartItem = {
   id: string;
   name: string;
@@ -30,20 +28,16 @@ type CartContextType = {
   totalItems: number;
 };
 
-// --- 2. KHỞI TẠO CONTEXT ---
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 const LOCAL_STORAGE_KEY = "freshfood_cart";
 
-// --- 3. PROVIDER COMPONENT ---
 export function CartProvider({ children }: { children: React.ReactNode }) {
   // State giỏ hàng
   const [cart, setCart] = useState<CartItem[]>([]);
 
   // Flag kiểm tra xem đã load xong dữ liệu từ LocalStorage (Tránh ghi đè khi chưa load)
   const [isInitialized, setIsInitialized] = useState(false);
-
-  // --- A. EFFECTS: QUẢN LÝ LOCAL STORAGE ---
 
   // 1. Load Cart (Chỉ chạy 1 lần khi mount)
   useEffect(() => {
@@ -67,8 +61,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(cart));
     }
   }, [cart, isInitialized]);
-
-  // --- B. HANDLERS: CÁC HÀM XỬ LÝ ---
 
   // Thêm sản phẩm vào giỏ
   const addToCart = (product: any, qty = 1) => {
@@ -130,8 +122,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem(LOCAL_STORAGE_KEY);
   };
 
-  // --- C. CALCULATIONS: TÍNH TOÁN ---
-
   // Dùng useMemo tránh tính toán lại không cần thiết khi component re-render
   const totalPrice = useMemo(() => {
     return cart.reduce((total, item) => total + item.price * item.quantity, 0);
@@ -141,7 +131,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return cart.reduce((total, item) => total + item.quantity, 0);
   }, [cart]);
 
-  // --- D. RENDER ---
   return (
     <CartContext.Provider
       value={{
@@ -159,7 +148,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-// --- 4. CUSTOM HOOK ---
 export const useCart = () => {
   const context = useContext(CartContext);
   if (!context) {

@@ -1,7 +1,5 @@
 import api from "@/lib/axios";
 
-// --- 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU (DTOs) ---
-
 // Payload khi nhập hàng
 export interface ImportGoodsDto {
   productId: string;
@@ -19,12 +17,8 @@ export interface DiscardGoodsDto {
   note?: string;
 }
 
-// --- 2. SERVICE ---
-
 export const inventoryService = {
-  // ==========================================
   // THAO TÁC KHO (ACTIONS)
-  // ==========================================
 
   /**
    * Nhập hàng vào kho (Inbound)
@@ -44,9 +38,7 @@ export const inventoryService = {
     return res.data;
   },
 
-  // ==========================================
   // TRA CỨU (QUERIES)
-  // ==========================================
 
   /**
    * Lấy lịch sử biến động kho (Logs)

@@ -31,7 +31,6 @@ import { Department, departmentService } from "@/services/department.service";
 import Pagination from "@/app/components/pagination";
 import AdminSearch from "@/app/components/admin/search";
 
-// --- CONSTANTS ---
 const INITIAL_FORM = {
   name: "",
   email: "",
@@ -47,7 +46,6 @@ const INITIAL_FORM = {
 };
 
 export default function AdminStaffsPage() {
-  // --- A. STATE MANAGEMENT ---
 
   // 1. Data State
   const [staffs, setStaffs] = useState<User[]>([]);
@@ -66,8 +64,6 @@ export default function AdminStaffsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // --- B. API CALLS ---
-
   // Load Data (Staffs, Roles, Departments)
   const loadData = async () => {
     setLoading(true);
@@ -79,13 +75,7 @@ export default function AdminStaffsPage() {
       ]);
 
       if (uData && Array.isArray(uData.data)) {
-        // Flatten address để hiển thị dễ hơn
-        setStaffs(
-          uData.data.map((u) => ({
-            ...u,
-            address: u.addresses?.[0]?.address || "",
-          }))
-        );
+        setStaffs(uData.data);
         setTotalPages(uData.lastPage);
       }
 
@@ -102,8 +92,6 @@ export default function AdminStaffsPage() {
   useEffect(() => {
     loadData();
   }, [page, searchQuery]);
-
-  // --- C. HANDLERS ---
 
   // 1. Upload Avatar
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -225,7 +213,7 @@ export default function AdminStaffsPage() {
       dateOfBirth: user.dateOfBirth
         ? new Date(user.dateOfBirth).toISOString().split("T")[0]
         : "",
-      address: user.address || user.addresses?.[0]?.address || "",
+      address: user.addresses?.[0]?.address || "",
       employeeCode: user.employeeCode || "",
       department: depId,
     });
@@ -244,7 +232,6 @@ export default function AdminStaffsPage() {
     setFormData(INITIAL_FORM);
   };
 
-  // --- D. RENDER ---
   return (
     <div className="font-sans text-slate-800 pb-20 animate-fade-in">
       {/* HEADER */}

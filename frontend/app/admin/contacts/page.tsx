@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { contactService } from "@/services/contact.service";
 import {
   Mail,
@@ -18,22 +18,18 @@ import AdminSearch from "@/app/components/admin/search";
 import Pagination from "@/app/components/pagination";
 
 export default function AdminContactsPage() {
-  // --- STATE QUẢN LÝ DỮ LIỆU ---
   const [contacts, setContacts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // --- STATE PHÂN TRANG & TÌM KIẾM ---
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // --- STATE MODAL REPLY ---
   const [selectedContact, setSelectedContact] = useState<any>(null);
   const [replyContent, setReplyContent] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [viewingContact, setViewingContact] = useState<any>(null);
 
-  // --- API CALLS ---
   const fetchContacts = async () => {
     setLoading(true);
     try {
@@ -52,8 +48,6 @@ export default function AdminContactsPage() {
   useEffect(() => {
     fetchContacts();
   }, [page, searchQuery]);
-
-  // --- HANDLERS ---
 
   // Xử lý gửi phản hồi
   const handleReply = async () => {

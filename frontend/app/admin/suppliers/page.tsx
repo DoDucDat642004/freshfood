@@ -23,7 +23,6 @@ import { supplierService, Supplier } from "@/services/supplier.service";
 import AdminSearch from "@/app/components/admin/search";
 import Pagination from "@/app/components/pagination";
 
-// --- CONSTANTS ---
 const INITIAL_FORM: Partial<Supplier> = {
   name: "",
   contactPerson: "",
@@ -33,7 +32,6 @@ const INITIAL_FORM: Partial<Supplier> = {
 };
 
 export default function AdminSuppliersPage() {
-  // --- A. STATE MANAGEMENT ---
 
   // 1. Data State
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -48,8 +46,6 @@ export default function AdminSuppliersPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
-
-  // --- B. API CALLS ---
 
   const fetchSuppliers = async () => {
     setLoading(true);
@@ -72,8 +68,6 @@ export default function AdminSuppliersPage() {
   useEffect(() => {
     fetchSuppliers();
   }, [page, searchQuery]);
-
-  // --- C. HANDLERS ---
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,7 +126,6 @@ export default function AdminSuppliersPage() {
     setFormData(INITIAL_FORM);
   };
 
-  // --- D. RENDER ---
   return (
     <div className="text-slate-800 pb-20 animate-fade-in font-sans">
       {/* HEADER */}

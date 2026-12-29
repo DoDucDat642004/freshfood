@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { couponService, Coupon } from "@/services/coupon.service";
+import { useEffect, useState } from "react";
+import { couponService } from "@/services/coupon.service";
 import { Copy, TicketPercent, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
-// --- HELPERS ---
 const formatCurrency = (val: number) => {
   return new Intl.NumberFormat("vi-VN", {
     style: "currency",

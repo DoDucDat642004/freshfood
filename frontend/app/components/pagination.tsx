@@ -1,7 +1,6 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
 
-// --- 1. TYPE DEFINITIONS ---
 interface PaginationProps {
   page: number;
   totalPages: number;
@@ -9,7 +8,6 @@ interface PaginationProps {
   variant?: "admin" | "shop";
 }
 
-// --- 2. STYLE CONFIGURATION ---
 const VARIANTS = {
   admin: {
     active:
@@ -37,7 +35,6 @@ export default function Pagination({
   // Nếu chỉ có 1 trang thì không cần hiển thị phân trang
   if (totalPages <= 1) return null;
 
-  // --- 3. LOGIC: PAGE NUMBERS ---
   // Sử dụng useMemo để không tính toán lại mỗi lần render nếu props không đổi
   const pageList = useMemo(() => {
     // Trường hợp ít trang: Hiển thị hết (1, 2, 3, 4, 5, 6, 7)
@@ -84,7 +81,6 @@ export default function Pagination({
     return [];
   }, [page, totalPages]);
 
-  // --- 4. RENDER UI ---
   return (
     <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mt-8 pt-6 border-t border-gray-100 animate-fade-in">
       {/* Thông tin số trang */}

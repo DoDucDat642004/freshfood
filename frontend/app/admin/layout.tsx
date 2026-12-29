@@ -25,7 +25,6 @@ import {
   Building2,
 } from "lucide-react";
 
-// --- CẤU HÌNH MENU ---
 // Định nghĩa danh sách menu
 const MENU_ITEMS = [
   {
@@ -132,7 +131,6 @@ export default function AdminLayout({
 }) {
   const pathname = usePathname(); // Lấy đường dẫn hiện tại để highlight menu
 
-  // --- HANDLE LOGOUT ---
   const handleLogout = () => {
     // 1. Xóa dữ liệu local
     localStorage.clear();

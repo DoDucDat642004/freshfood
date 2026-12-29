@@ -1,8 +1,7 @@
 "use client";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 
-// =========================================
 // 1. IMPORTS
-// =========================================
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -34,9 +33,7 @@ import { productService, Product } from "@/services/product.service";
 import { reviewService } from "@/services/review.service";
 import { uploadService, userService } from "@/services/user.service";
 
-// =========================================
 // 2. SUB-COMPONENTS
-// =========================================
 
 // Component: Tabs Navigation
 const TabsNav = ({
@@ -92,19 +89,14 @@ const StarRating = ({
   </div>
 );
 
-// =========================================
 // 3. MAIN COMPONENT
-// =========================================
 
 export default function ProductDetailPage() {
-  // --- A. HOOKS & PARAMS ---
   const params = useParams();
   const productSlug = Array.isArray(params.slug) ? params.slug[0] : params.slug;
 
   const { addToCart } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
-
-  // --- B. STATE MANAGEMENT ---
 
   // 1. Data State (Sản phẩm & User)
   const [product, setProduct] = useState<Product | null>(null);
@@ -127,8 +119,6 @@ export default function ProductDetailPage() {
   // 4. Admin Action State (Trả lời/Ẩn)
   const [replyingReviewId, setReplyingReviewId] = useState<string | null>(null);
   const [adminReplyContent, setAdminReplyContent] = useState("");
-
-  // --- C. EFFECTS (LOAD DATA) ---
 
   useEffect(() => {
     if (!productSlug) return;
@@ -164,8 +154,6 @@ export default function ProductDetailPage() {
     loadData();
   }, [productSlug]);
 
-  // --- D. COMPUTED VALUES ---
-
   // Kiểm tra quyền Admin/Staff
   const isAdminOrStaff = currentUser && currentUser.roleId?.name !== "Customer";
 
@@ -175,8 +163,6 @@ export default function ProductDetailPage() {
     : product?.thumbnail
     ? [product.thumbnail]
     : ["/placeholder.png"];
-
-  // --- E. HANDLERS (XỬ LÝ SỰ KIỆN) ---
 
   // 1. Xử lý số lượng mua
   const handleQuantity = (type: "inc" | "dec") => {
@@ -298,8 +284,6 @@ export default function ProductDetailPage() {
       toast.error("Lỗi khi cập nhật trạng thái");
     }
   };
-
-  // --- F. RENDER ---
 
   if (loading) {
     return (
@@ -498,7 +482,7 @@ export default function ProductDetailPage() {
                 <div
                   dangerouslySetInnerHTML={{
                     __html:
-                      product.description || "<p>Chưa có mô tả chi tiết</p>",
+                      sanitizeRichHtml(product.description) || "<p>Chưa có mô tả chi tiết</p>",
                   }}
                 />
               </div>

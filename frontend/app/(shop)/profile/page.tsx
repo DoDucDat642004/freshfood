@@ -1,8 +1,6 @@
 "use client";
 
-// =========================================
 // 1. IMPORTS
-// =========================================
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -30,12 +28,16 @@ import { userService, User, uploadService } from "@/services/user.service";
 import { authService } from "@/services/auth.service";
 import axios from "axios";
 
-// =========================================
 // 2. MAIN COMPONENT
-// =========================================
+
+interface AdministrativeLocation {
+  id: string;
+  name: string;
+}
+
+const GENDERS = ["Male", "Female", "Other"] as const;
 
 export default function ProfilePage() {
-  // --- A. HOOKS & STATE ---
   const router = useRouter();
 
   // Data State
@@ -47,7 +49,7 @@ export default function ProfilePage() {
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
-    gender: "Male",
+    gender: "Male" as NonNullable<User["gender"]>,
     dateOfBirth: "",
     avatar: "",
     // Các trường cho địa chỉ
@@ -59,9 +61,9 @@ export default function ProfilePage() {
   });
 
   // Location State (Dữ liệu danh sách Tỉnh/Huyện/Xã)
-  const [provinces, setProvinces] = useState<Location[]>([]);
-  const [districts, setDistricts] = useState<Location[]>([]);
-  const [wards, setWards] = useState<Location[]>([]);
+  const [provinces, setProvinces] = useState<AdministrativeLocation[]>([]);
+  const [districts, setDistricts] = useState<AdministrativeLocation[]>([]);
+  const [wards, setWards] = useState<AdministrativeLocation[]>([]);
 
   // State để điều khiển select box
   const [selectedProvince, setSelectedProvince] = useState("");
@@ -76,7 +78,6 @@ export default function ProfilePage() {
   });
   const [showPass, setShowPass] = useState(false);
 
-  // --- B. INITIAL DATA FETCHING ---
   useEffect(() => {
     // 1. Fetch User Profile
     const fetchProfile = async () => {
@@ -92,7 +93,7 @@ export default function ProfilePage() {
           ...prev,
           name: data.name || "",
           phone: data.phone || "",
-          gender: (data as any).gender || "Male",
+          gender: data.gender || "Male",
           dateOfBirth: (data as any).dateOfBirth
             ? new Date((data as any).dateOfBirth).toISOString().split("T")[0]
             : "",
@@ -120,15 +121,12 @@ export default function ProfilePage() {
     fetchProvinces();
   }, [router]);
 
-  // --- C. LOGIC HELPER ---
-
   // Kiểm tra quyền (Nếu role != Customer => Staff/Admin)
   const isStaff =
     user?.roleId &&
     typeof user.roleId !== "string" &&
     user.roleId.name !== "Customer";
 
-  // --- D. HANDLERS: LOCATION CHANGE ---
   const handleProvinceChange = async (
     e: React.ChangeEvent<HTMLSelectElement>
   ) => {
@@ -189,8 +187,6 @@ export default function ProfilePage() {
     const wardName = wards.find((w) => w.id === wardId)?.name || "";
     setFormData((prev) => ({ ...prev, wardName: wardName }));
   };
-
-  // --- E. HANDLERS: SAVE & UPLOAD ---
 
   // 1. Cập nhật hồ sơ (Ghép địa chỉ thành chuỗi)
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -325,8 +321,6 @@ export default function ProfilePage() {
     Cookies.remove("role");
     window.location.href = "/login";
   };
-
-  // --- E. RENDER ---
 
   if (loading) {
     return (
@@ -488,7 +482,7 @@ export default function ProfilePage() {
                     Giới tính
                   </label>
                   <div className="flex gap-6">
-                    {["Male", "Female", "Other"].map((g) => (
+                    {GENDERS.map((g) => (
                       <label
                         key={g}
                         className="flex items-center gap-2 cursor-pointer"
@@ -498,8 +492,8 @@ export default function ProfilePage() {
                           name="gender"
                           value={g}
                           checked={formData.gender === g}
-                          onChange={(e) =>
-                            setFormData({ ...formData, gender: e.target.value })
+                          onChange={() =>
+                            setFormData({ ...formData, gender: g })
                           }
                           className="w-4 h-4 accent-green-600"
                         />

@@ -1,8 +1,6 @@
 "use client";
 
-// =========================================
 // 1. IMPORTS
-// =========================================
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -27,18 +25,15 @@ import { userService } from "@/services/user.service";
 // Components
 import RevealOnScroll from "@/app/components/ui/RevealOnScroll";
 
-// =========================================
 // 2. COMPONENT CHÍNH
-// =========================================
 export default function HomePage() {
-  // --- A. STATE MANAGEMENT ---
   // Data State
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [blogs, setBlogs] = useState<Blog[]>([]);
 
   // UI State
-  const [isScrolled, setIsScrolled] = useState(false);
+  const [, setIsScrolled] = useState(false);
   const [isUser, setIsUser] = useState(false);
 
   // Carousel State
@@ -51,8 +46,6 @@ export default function HomePage() {
   const [touchEnd, setTouchEnd] = useState(0);
 
   const { addToCart } = useCart();
-
-  // --- B. EFFECTS: DATA & SCROLL ---
 
   // 1. Fetch dữ liệu (Products, Categories, Blogs) & Scroll Listener
   useEffect(() => {
@@ -98,8 +91,6 @@ export default function HomePage() {
     };
     fetchUser();
   }, []);
-
-  // --- C. LOGIC CAROUSEL (BLOG) ---
 
   // 1. Responsive Items Per Page
   useEffect(() => {
@@ -153,7 +144,6 @@ export default function HomePage() {
     setTouchEnd(0);
   };
 
-  // --- D. HANDLERS KHÁC ---
   const handleAddToCart = (product: Product) => {
     addToCart({ ...product, id: product._id! }, 1);
     toast.success(`Đã thêm "${product.name}" vào giỏ hàng!`, {
@@ -162,9 +152,7 @@ export default function HomePage() {
     });
   };
 
-  // =========================================
   // 3. RENDER UI
-  // =========================================
   return (
     <div className="min-h-screen bg-white text-slate-800 font-sans selection:bg-green-200 selection:text-green-900">
       {/* --- SECTION 1: HERO BANNER --- */}

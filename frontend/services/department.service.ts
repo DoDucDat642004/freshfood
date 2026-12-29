@@ -1,8 +1,6 @@
 import api from "@/lib/axios";
 import { User } from "./user.service";
 
-// --- 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU (INTERFACES) ---
-
 export interface Department {
   _id: string;
   name: string;
@@ -18,8 +16,6 @@ export type DepartmentPayload = Omit<
   Department,
   "_id" | "createdAt" | "updatedAt"
 >;
-
-// --- 2. SERVICE ---
 
 export const departmentService = {
   /**

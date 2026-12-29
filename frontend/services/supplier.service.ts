@@ -1,7 +1,5 @@
 import api from "@/lib/axios";
 
-// --- 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU (INTERFACES) ---
-
 export interface Supplier {
   _id: string;
   name: string;
@@ -20,8 +18,6 @@ export type SupplierPayload = Omit<
   Supplier,
   "_id" | "isDeleted" | "createdAt" | "updatedAt"
 >;
-
-// --- 2. SERVICE ---
 
 export const supplierService = {
   /**

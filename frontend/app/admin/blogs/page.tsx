@@ -20,8 +20,7 @@ import {
 import Pagination from "@/app/components/pagination";
 import AdminSearch from "@/app/components/admin/search";
 
-// --- KHỞI TẠO DỮ LIỆU ---
-const INITIAL_BLOG: Blog = {
+const INITIAL_BLOG: Omit<Blog, "_id"> = {
   title: "",
   slug: "",
   shortDescription: "",
@@ -34,23 +33,19 @@ const INITIAL_BLOG: Blog = {
 };
 
 export default function AdminBlogsPage() {
-  // --- STATE QUẢN LÝ DỮ LIỆU ---
   const [blogs, setBlogs] = useState<Blog[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // --- STATE UI & FORM ---
   const [showForm, setShowForm] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState<Blog>(INITIAL_BLOG);
+  const [formData, setFormData] = useState<Omit<Blog, "_id">>(INITIAL_BLOG);
   const [editId, setEditId] = useState<string | null>(null);
   const [tagInput, setTagInput] = useState(""); // State riêng cho ô nhập tag
 
-  // --- STATE PHÂN TRANG & TÌM KIẾM ---
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // --- API: TẢI DANH SÁCH BLOG ---
   const fetchBlogs = async () => {
     setLoading(true);
     try {
@@ -69,7 +64,6 @@ export default function AdminBlogsPage() {
     fetchBlogs();
   }, [page, searchQuery]);
 
-  // --- HANDLER: UPLOAD ẢNH ---
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -82,7 +76,6 @@ export default function AdminBlogsPage() {
     }
   };
 
-  // --- HANDLER: XỬ LÝ TAGS ---
   const removeTag = (indexToRemove: number) => {
     setFormData((prev) => ({
       ...prev,
@@ -104,7 +97,6 @@ export default function AdminBlogsPage() {
     }
   };
 
-  // --- HANDLER: SUBMIT FORM ---
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -131,7 +123,6 @@ export default function AdminBlogsPage() {
     }
   };
 
-  // --- HANDLER: ACTION (SỬA/XÓA) ---
   const handleEdit = (blog: Blog) => {
     setFormData(blog);
     setEditId(blog._id!);
@@ -158,7 +149,6 @@ export default function AdminBlogsPage() {
     setEditId(null);
   };
 
-  // --- STYLE CHUNG CHO INPUT  ---
   const inputClass =
     "w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all placeholder-gray-400";
   const labelClass = "block text-sm font-bold text-slate-700 mb-1.5";
@@ -489,7 +479,9 @@ export default function AdminBlogsPage() {
                           <span className="bg-gray-100 px-1.5 py-0.5 rounded border border-gray-200 font-mono">
                             /{blog.slug}
                           </span>
-                          {blog.author && <span>• bởi {blog.author.name}</span>}
+                          {typeof blog.author === "object" && blog.author && (
+                            <span>• bởi {blog.author.name}</span>
+                          )}
                         </div>
                       </td>
                       <td className="p-4">

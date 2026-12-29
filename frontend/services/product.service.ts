@@ -2,8 +2,6 @@ import api from "@/lib/axios";
 import { Supplier } from "./supplier.service";
 import { Category } from "./category.service";
 
-// --- 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU (INTERFACES) ---
-
 export interface Nutrition {
   label: string;
   value: string;
@@ -70,12 +68,8 @@ interface ProductParams {
   sort?: string;
 }
 
-// --- 2. SERVICE ---
-
 export const productService = {
-  // ==========================================
   // READ (Lấy dữ liệu)
-  // ==========================================
 
   /**
    * Lấy danh sách sản phẩm
@@ -117,9 +111,7 @@ export const productService = {
     return res.data;
   },
 
-  // ==========================================
   // WRITE (Thêm, Sửa, Xóa - Admin)
-  // ==========================================
 
   /**
    * Tạo sản phẩm mới

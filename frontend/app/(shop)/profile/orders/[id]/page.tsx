@@ -1,9 +1,7 @@
 "use client";
 
-// =========================================
 // 1. IMPORTS
-// =========================================
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -25,9 +23,7 @@ import {
 
 import { orderService } from "@/services/order.service";
 
-// =========================================
 // 2. HELPER FUNCTIONS
-// =========================================
 
 // Helper: Xác định vị trí của trạng thái trong quy trình (Timeline)
 const getStatusStep = (status: string) => {
@@ -48,12 +44,9 @@ const formatAddress = (addr: any) => {
     .join(", ");
 };
 
-// =========================================
 // 3. MAIN COMPONENT
-// =========================================
 
 export default function OrderDetailPage() {
-  // --- A. HOOKS & STATE ---
   const params = useParams();
   const router = useRouter();
   const orderId = Array.isArray(params.id) ? params.id[0] : params.id;
@@ -61,8 +54,8 @@ export default function OrderDetailPage() {
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  // --- B. EFFECTS (LOAD DATA) ---
   const fetchOrder = async () => {
+    if (!orderId) return;
     try {
       setLoading(true);
       const data = await orderService.getOrderById(orderId);
@@ -80,10 +73,9 @@ export default function OrderDetailPage() {
     if (orderId) fetchOrder();
   }, [orderId]);
 
-  // --- C. HANDLERS ---
-
   // Xử lý hủy đơn hàng
   const handleCancel = () => {
+    if (!orderId) return;
     toast("Xác nhận hủy đơn hàng?", {
       description: "Hành động này không thể hoàn tác.",
       duration: Infinity,
@@ -108,8 +100,6 @@ export default function OrderDetailPage() {
       icon: <AlertTriangle className="text-red-500" />,
     });
   };
-
-  // --- D. RENDER ---
 
   if (loading) {
     return (

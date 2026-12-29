@@ -1,12 +1,7 @@
 "use client";
 
-// =========================================
-// 1. IMPORTS
-// =========================================
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
-import Link from "next/link";
 
 // Libraries
 import { useForm, SubmitHandler } from "react-hook-form";
@@ -37,10 +32,6 @@ import { BANK_INFO } from "@/config/bank.config";
 import CouponList from "@/app/components/shop/coupon_list";
 import { userService } from "@/services/user.service";
 
-// =========================================
-// 2. TYPES & INTERFACES
-// =========================================
-
 interface Location {
   id: string;
   name: string;
@@ -62,10 +53,6 @@ interface CheckoutFormData {
   street: string;
   note?: string;
 }
-
-// =========================================
-// 3. SUB-COMPONENT: MODAL THANH TOÁN QR
-// =========================================
 
 const BankTransferModal = ({
   order,
@@ -109,7 +96,7 @@ const BankTransferModal = ({
       }
     }, 3000);
     return () => clearInterval(interval);
-  }, [order._id, router, , onSuccess]);
+  }, [order._id, router, onSuccess]);
 
   // Copy nội dung chuyển khoản
   const handleCopy = () => {
@@ -178,12 +165,7 @@ const BankTransferModal = ({
   );
 };
 
-// =========================================
-// 4. MAIN COMPONENT: CHECKOUT PAGE
-// =========================================
-
 export default function CheckoutPage() {
-  // --- A. STATE & HOOKS ---
   const router = useRouter();
   const { cart, totalPrice, clearCart } = useCart();
   const [isProcessing, setIsProcessing] = useState(false);
@@ -198,8 +180,6 @@ export default function CheckoutPage() {
   const [provinces, setProvinces] = useState<Location[]>([]);
   const [districts, setDistricts] = useState<Location[]>([]);
   const [wards, setWards] = useState<Location[]>([]);
-  // const [selectedProvince, setSelectedProvince] = useState("");
-  // const [selectedDistrict, setSelectedDistrict] = useState("");
 
   // Selected IDs
   const [selectedProvinceId, setSelectedProvinceId] = useState("");
@@ -223,8 +203,6 @@ export default function CheckoutPage() {
     formState: { errors },
   } = useForm<CheckoutFormData>();
 
-  // --- B. EFFECTS (DATA & LOGIC) ---
-
   // 1. Load danh sách Tỉnh/Thành phố khi mount
   useEffect(() => {
     const fetchProvinces = async () => {
@@ -239,7 +217,6 @@ export default function CheckoutPage() {
   }, []);
 
   // 2. Load user profile to fill form
-  // --- LOGIC: AUTO-FILL ADDRESS FROM USER PROFILE ---
   // Hàm này phức tạp vì phải load tuần tự: Tỉnh -> Huyện -> Xã
   const loadAddressFromProfile = async (addressStr: string) => {
     try {
@@ -375,8 +352,6 @@ export default function CheckoutPage() {
     setTotalDiscount(Math.min(discountAmount, maxDiscount));
   }, [appliedCoupons, totalPrice, shippingFee]);
 
-  // --- C. HANDLERS: ADDRESS ---
-
   const handleProvinceChange = async (
     e: React.ChangeEvent<HTMLSelectElement>
   ) => {
@@ -450,8 +425,6 @@ export default function CheckoutPage() {
     setValue("wardName", wardName, { shouldValidate: true });
   };
 
-  // --- D. HANDLERS: COUPON ---
-
   const handleAddCoupon = async () => {
     if (!couponInput.trim()) return;
     const code = couponInput.trim().toUpperCase();
@@ -485,11 +458,8 @@ export default function CheckoutPage() {
     setAppliedCoupons((prev) => prev.filter((c) => c.code !== code));
   };
 
-  // --- E. HANDLERS: SUBMIT ORDER ---
-
   const onPlaceOrder: SubmitHandler<CheckoutFormData> = async (data) => {
     setIsProcessing(true);
-    // setIsSuccess(true); // Đánh dấu là đã thành công để chặn useEffect redirect về products
     try {
       // Tính toán tổng tiền cuối cùng
       const finalTotal = totalPrice + shippingFee - totalDiscount;
@@ -545,7 +515,6 @@ export default function CheckoutPage() {
       } else if (paymentMethod === "banking") {
         setCurrentOrder(res);
         setShowPaymentModal(true);
-        // clearCart();
       } else {
         clearCart();
         toast.success("Đặt hàng thành công!");
@@ -563,7 +532,6 @@ export default function CheckoutPage() {
 
   const handleCloseModal = () => {
     setShowPaymentModal(false);
-    // router.push("/order-history");
     toast.info(
       "Bạn đã hủy thanh toán QR. Vui lòng thử lại hoặc chọn phương thức khác."
     );
@@ -572,7 +540,6 @@ export default function CheckoutPage() {
   // Tránh render khi chưa có dữ liệu giỏ hàng
   if (cart.length === 0 && !showPaymentModal) return null;
 
-  // --- F. RENDER ---
   return (
     <div className="min-h-screen bg-gray-50 py-10 font-sans text-slate-800">
       {/* 1. Modal Thanh Toán QR */}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 // 1. Icons & UI Libs
 import {
   Edit,
@@ -22,7 +22,6 @@ import {
 // 2. Services
 import { roleService, Role, Permission } from "@/services/role.service";
 
-// --- CONSTANTS ---
 const RESOURCE_ICONS: Record<string, any> = {
   products: Package,
   users: Users,
@@ -33,7 +32,6 @@ const RESOURCE_ICONS: Record<string, any> = {
 };
 
 export default function AdminRolesPage() {
-  // --- A. STATE MANAGEMENT ---
 
   // 1. Data State
   const [roles, setRoles] = useState<Role[]>([]);
@@ -49,8 +47,6 @@ export default function AdminRolesPage() {
   // 3. Input State
   const [roleName, setRoleName] = useState("");
   const [permissions, setPermissions] = useState<Permission[]>([]);
-
-  // --- B. API CALLS ---
 
   // Initial Load
   useEffect(() => {
@@ -86,8 +82,6 @@ export default function AdminRolesPage() {
     }
   };
 
-  // --- C. HANDLERS: PERMISSION LOGIC ---
-
   // Kiểm tra xem (Resource, Action) đã được chọn chưa
   const isChecked = (res: string, act: string) => {
     const perm = permissions.find((p) => p.resource === res);
@@ -122,8 +116,6 @@ export default function AdminRolesPage() {
 
     setPermissions(newPerms);
   };
-
-  // --- D. HANDLERS: FORM ACTIONS ---
 
   const handleSubmit = async () => {
     if (!roleName.trim()) return alert("Vui lòng nhập tên Role");
@@ -191,7 +183,6 @@ export default function AdminRolesPage() {
     setEditId(null);
   };
 
-  // --- E. RENDER ---
   return (
     <div className="font-sans text-slate-800 pb-20 animate-fade-in">
       {/* HEADER */}
@@ -251,7 +242,7 @@ export default function AdminRolesPage() {
                             <Lock
                               size={14}
                               className="text-gray-400"
-                              title="System Role (Protected)"
+                              aria-label="System Role (Protected)"
                             />
                           )}
                         </h3>

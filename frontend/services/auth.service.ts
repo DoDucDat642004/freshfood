@@ -1,7 +1,5 @@
 import api from "@/lib/axios";
 
-// --- 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU (INTERFACES) ---
-
 // Response khi login thành công
 interface LoginResponse {
   accessToken: string;
@@ -31,8 +29,6 @@ interface ResetPasswordDto {
   resetToken: string;
   newPassword: string;
 }
-
-// --- 2. AUTH SERVICE ---
 
 export const authService = {
   /**
@@ -69,7 +65,6 @@ export const authService = {
    * Endpoint: PUT /auth/change-password
    */
   changePassword: async (data: ChangePasswordDto) => {
-    console.log(data);
     const response = await api.put("/auth/change-password", data);
     return response.data;
   },

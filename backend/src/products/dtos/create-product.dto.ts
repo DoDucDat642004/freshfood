@@ -7,7 +7,6 @@ import {
   ValidateNested,
   Min,
   IsNotEmpty,
-  IsObject,
   IsMongoId,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -42,8 +41,6 @@ export class CreateProductDto {
   @IsNotEmpty({ message: 'Danh mục không được để trống' })
   @IsMongoId({ message: 'Category ID không hợp lệ' }) // Kiểm tra phải là ID chuẩn MongoDB
   category: string;
-
-  // --- CÁC TRƯỜNG TÙY CHỌN (OPTIONAL) ---
 
   @IsOptional()
   @IsString()
@@ -113,8 +110,6 @@ export class CreateProductDto {
   @ValidateNested({ each: true })
   @Type(() => NutritionDto)
   nutrition?: NutritionDto[];
-
-  // --- CÁC CHỈ SỐ THỐNG KÊ & TRẠNG THÁI ---
 
   @IsOptional()
   @IsNumber()

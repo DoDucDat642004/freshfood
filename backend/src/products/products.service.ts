@@ -1,3 +1,4 @@
+import { escapeRegex } from '../common/utils/regex.util';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateProductDto } from './dtos/create-product.dto';
 import { InjectModel } from '@nestjs/mongoose';
@@ -67,7 +68,7 @@ export class ProductsService {
 
     // 2. Logic tìm kiếm từ khóa (Keyword)
     if (keyword && keyword.trim() !== '') {
-      const regex = new RegExp(keyword, 'i'); // Regex không phân biệt hoa thường
+      const regex = new RegExp(escapeRegex(keyword.trim()), 'i'); // Regex không phân biệt hoa thường
       const isNumber = !isNaN(Number(keyword));
 
       // Mặc định tìm theo Tên hoặc SKU
@@ -95,7 +96,7 @@ export class ProductsService {
     if (category && category.trim() !== '' && category !== 'Tất cả') {
       // Tìm Category ID dựa trên tên (Regex cho phép tìm gần đúng)
       const foundCat = await this.categoryModel.findOne({
-        name: { $regex: new RegExp(`^${category}$`, 'i') },
+        name: { $regex: new RegExp(`^${escapeRegex(category.trim())}$`, 'i') },
       });
 
       if (foundCat) {

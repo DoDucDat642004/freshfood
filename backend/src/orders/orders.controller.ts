@@ -6,9 +6,12 @@ import {
   Param,
   Put,
   Req,
+  Headers,
   UseGuards,
   Query,
   UseInterceptors,
+  ForbiddenException,
+  NotFoundException,
 } from '@nestjs/common';
 import { OrdersService } from './orders.service';
 import { CreateOrderDto } from './dtos/create-order.dto';
@@ -19,65 +22,39 @@ import { Audit } from 'src/common/decorators/audit.decorator';
 import { Resource } from 'src/roles/enums/resource.enum';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { Action } from 'src/roles/enums/action.enum';
+import type { AuthenticatedRequest } from 'src/common/types/authenticated-request';
 
-/**
- * Controller Quản lý Đơn hàng (Orders)
- * - @UseInterceptors(AuditInterceptor): Tự động ghi lại nhật ký hoạt động (Audit Log)
- */
 @Controller('orders')
 @UseInterceptors(AuditInterceptor)
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
-  // ==================================================================
-  // 1. NHÓM API DÀNH CHO KHÁCH HÀNG (CUSTOMER)
-  // ==================================================================
-
-  /**
-   * Tạo đơn hàng mới (Checkout)
-   * Yêu cầu: Phải đăng nhập (AuthenticationGuard).
-   */
   @Post()
   @UseGuards(AuthenticationGuard)
   @Audit(Resource.orders, Action.create)
-  create(@Body() createOrderDto: CreateOrderDto, @Req() req) {
-    // req.user lấy từ Token, đảm bảo đơn hàng gắn đúng với người mua
-    return this.ordersService.create(createOrderDto, req.user);
+  create(
+    @Body() createOrderDto: CreateOrderDto,
+    @Req() req: AuthenticatedRequest,
+    @Headers('x-idempotency-key') idempotencyKey?: string,
+  ) {
+    return idempotencyKey
+      ? this.ordersService.create(createOrderDto, req.user, idempotencyKey)
+      : this.ordersService.create(createOrderDto, req.user);
   }
 
-  /**
-   * Lấy danh sách đơn hàng CỦA TÔI (Lịch sử mua hàng)
-   * Yêu cầu: Phải đăng nhập.
-   * Chỉ trả về các đơn hàng khớp với req.userId (lấy từ Token).
-   */
   @Get('my-orders')
   @UseGuards(AuthenticationGuard)
-  findByUser(@Req() req) {
-    // console.log('User ID từ JWT:', req.userId);
-    return this.ordersService.findByUser(req.userId);
+  findByUser(@Req() req: AuthenticatedRequest) {
+    return this.ordersService.findByUser(req.userId || req.user?.userId || '');
   }
 
-  /**
-   * Khách hàng tự hủy đơn
-   * Yêu cầu: Đăng nhập.
-   * Service cần check xem đơn hàng có thuộc về user này không
-   * và trạng thái có được phép hủy không (VD: Đang giao thì không được hủy).
-   */
   @Put(':id/cancel')
   @UseGuards(AuthenticationGuard)
-  @Audit(Resource.orders, Action.update) // Ghi log hành động hủy
-  cancelOrder(@Param('id') id: string, @Req() req) {
+  @Audit(Resource.orders, Action.update)
+  cancelOrder(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     return this.ordersService.cancelOrder(id, req.user);
   }
 
-  // ==================================================================
-  // 2. NHÓM API DÀNH CHO QUẢN TRỊ VIÊN (ADMIN/STAFF)
-  // ==================================================================
-
-  /**
-   * Lấy danh sách toàn bộ đơn hàng (Dashboard)
-   * Yêu cầu: Login + Quyền READ Orders.
-   */
   @Get()
   @UseGuards(AuthenticationGuard, AuthorizationGuard)
   @Permissions([{ resource: Resource.orders, actions: [Action.read] }])
@@ -89,21 +66,13 @@ export class OrdersController {
     return this.ordersService.findAll(Number(page), Number(limit), keyword);
   }
 
-  /**
-   * Xem lịch sử đơn hàng của 1 User cụ thể (Admin soi profile khách)
-   * Yêu cầu: Login.
-   */
   @Get('/user/:userId')
-  @UseGuards(AuthenticationGuard)
+  @UseGuards(AuthenticationGuard, AuthorizationGuard)
+  @Permissions([{ resource: Resource.orders, actions: [Action.read] }])
   getAllOrdersByUserId(@Param('userId') userId: string) {
     return this.ordersService.getAllOrdersByUserId(userId);
   }
 
-  /**
-   * Cập nhật trạng thái vận đơn (Quy trình xử lý đơn)
-   * Trạng thái : PENDING -> CONFIRMED -> SHIPPING -> COMPLETED
-   * Yêu cầu: Quyền UPDATE Orders.
-   */
   @Put(':id/status')
   @UseGuards(AuthenticationGuard, AuthorizationGuard)
   @Permissions([{ resource: Resource.orders, actions: [Action.update] }])
@@ -111,29 +80,19 @@ export class OrdersController {
   updateStatus(
     @Param('id') id: string,
     @Body('status') status: string,
-    @Req() req,
+    @Req() req: AuthenticatedRequest,
   ) {
     return this.ordersService.updateStatus(id, status, req.user);
   }
 
-  /**
-   * Admin hủy đơn (Force Cancel)
-   * Dùng khi khách bom hàng hoặc hết hàng.
-   * Yêu cầu: Quyền UPDATE Orders.
-   */
   @Put(':id/admin-cancel')
   @UseGuards(AuthenticationGuard, AuthorizationGuard)
   @Permissions([{ resource: Resource.orders, actions: [Action.update] }])
   @Audit(Resource.orders, Action.update)
-  adminCancel(@Param('id') id: string, @Req() req) {
+  adminCancel(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     return this.ordersService.adminCancelOrder(id, req.user);
   }
 
-  /**
-   * Cập nhật trạng thái thanh toán riêng biệt
-   * Dùng khi xác nhận chuyển khoản ngân hàng thủ công (UNPAID -> PAID).
-   * Tách biệt với trạng thái giao vận.
-   */
   @Put(':id/payment-status')
   @UseGuards(AuthenticationGuard, AuthorizationGuard)
   @Permissions([{ resource: Resource.orders, actions: [Action.update] }])
@@ -141,21 +100,31 @@ export class OrdersController {
   updatePaymentStatus(
     @Param('id') id: string,
     @Body('paymentStatus') paymentStatus: string,
-    @Req() req,
+    @Req() req: AuthenticatedRequest,
   ) {
     return this.ordersService.updatePaymentStatus(id, paymentStatus, req.user);
   }
 
-  // ==================================================================
-  // 3. API CHUNG (PUBLIC/SHARED)
-  // ==================================================================
-
-  /**
-   * Xem chi tiết đơn hàng
-   */
   @Get(':id')
   @UseGuards(AuthenticationGuard)
-  findOne(@Param('id') id: string) {
-    return this.ordersService.findOne(id);
+  async findOne(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    const order = await this.ordersService.findOne(id);
+    if (!order) {
+      throw new NotFoundException('Đơn hàng không tồn tại');
+    }
+
+    const rawRole = req?.user?.role;
+    const roleName =
+      typeof rawRole === 'object' && rawRole !== null ? rawRole.name : rawRole;
+    const callerId = String(req?.user?.userId || req?.userId || '');
+    const ownerId = order.userId ? String(order.userId) : '';
+
+    if (roleName === 'Customer' || !roleName) {
+      if (!callerId || ownerId !== callerId) {
+        throw new ForbiddenException('Bạn không có quyền xem đơn hàng này');
+      }
+    }
+
+    return order;
   }
 }

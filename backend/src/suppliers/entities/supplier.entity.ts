@@ -65,6 +65,5 @@ export class Supplier {
 
 export const SupplierSchema = SchemaFactory.createForClass(Supplier);
 
-// --- INDEX ---
 // Tạo Text Index để hỗ trợ tìm kiếm trên tên và sđt
 SupplierSchema.index({ name: 'text', phone: 'text' });

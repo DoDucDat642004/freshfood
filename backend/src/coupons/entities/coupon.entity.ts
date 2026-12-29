@@ -19,7 +19,7 @@ export class Coupon {
    * Loại giảm giá.
    * Chỉ chấp nhận 2 giá trị: 'PERCENT' hoặc 'AMOUNT'.
    */
-  @Prop({ required: true, enum: CouponType })
+  @Prop({ type: String, required: true, enum: CouponType })
   type: CouponType;
 
   /**

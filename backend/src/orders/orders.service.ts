@@ -1,6 +1,12 @@
-import { BadRequestException, forwardRef, Inject, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  forwardRef,
+  Inject,
+  Injectable,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { isValidObjectId, Model, Types } from 'mongoose';
+import { ClientSession, isValidObjectId, Model, Types } from 'mongoose';
 import { Order, OrderDocument } from './entities/order.entity';
 import { CreateOrderDto } from './dtos/create-order.dto';
 import { Product, ProductDocument } from '../products/entities/product.entity';
@@ -9,6 +15,7 @@ import { CouponsService } from '../coupons/coupons.service';
 import { OrderStatus } from './enums/order_status.enum';
 import { PaymentStatus } from './enums/payment_status.enum';
 import { InventoryType } from 'src/inventory/enums/inventory_type.enum';
+import { escapeRegex } from 'src/common/utils/regex.util';
 
 @Injectable()
 export class OrdersService {
@@ -16,32 +23,108 @@ export class OrdersService {
     @InjectModel(Order.name) private orderModel: Model<OrderDocument>,
     @InjectModel(Product.name) private productModel: Model<ProductDocument>,
     @Inject(forwardRef(() => InventoryService))
-    private inventoryService: InventoryService, // Service Kho
-    private couponsService: CouponsService, // Service Mã giảm giá
+    private inventoryService: InventoryService,
+    private couponsService: CouponsService,
   ) {}
 
-  /**
-   * TẠO ĐƠN HÀNG
-   * 1. Kiểm tra tồn kho từng sản phẩm.
-   * 2. Trừ kho (giữ chỗ).
-   * 3. Tính toán giá tiền (lấy giá gốc từ DB).
-   * 4. Áp dụng mã giảm giá (nếu có).
-   * 5. Lưu đơn hàng.
-   */
-  async create(createOrderDto: CreateOrderDto, actor: any) {
+  private isTransactionUnsupportedError(err: any): boolean {
+    const msg = String(err?.message || '');
+    return (
+      err?.code === 20 ||
+      msg.includes('Transaction numbers are only allowed on a replica set') ||
+      msg.includes('transactions are not supported')
+    );
+  }
+
+  async create(
+    createOrderDto: CreateOrderDto,
+    actor: any,
+    idempotencyKeyHeader?: string,
+  ) {
     const { items, customerInfo, paymentMethod, couponCodes } = createOrderDto;
+    if (!items || items.length === 0) {
+      throw new BadRequestException('Đơn hàng phải có ít nhất 1 sản phẩm');
+    }
 
-    let subTotal = 0; // Tổng tiền hàng chưa giảm
+    const idemKey = (
+      idempotencyKeyHeader ||
+      createOrderDto.idempotencyKey ||
+      ''
+    ).trim();
+
+    if (idemKey && typeof this.orderModel.findOne === 'function') {
+      const existingQuery: Record<string, any> = { idempotencyKey: idemKey };
+      existingQuery.userId = actor?.userId ?? null;
+      const existingOrder = await this.orderModel.findOne(existingQuery);
+      if (existingOrder) {
+        return existingOrder;
+      }
+    }
+
+    try {
+      return await this.inTransaction((session) =>
+        this.executeCreateFlow(
+          items,
+          customerInfo,
+          paymentMethod,
+          couponCodes,
+          actor,
+          idemKey || undefined,
+          session,
+        ),
+      );
+    } catch (error: any) {
+      // Resolve a concurrent duplicate only after the losing transaction aborts.
+      if (error?.code === 11000 && idemKey) {
+        const existing = await this.orderModel.findOne({
+          idempotencyKey: idemKey,
+          userId: actor?.userId ?? null,
+        });
+        if (existing) return existing;
+      }
+      throw error;
+    }
+  }
+
+  private async inTransaction<T>(work: (session: ClientSession) => Promise<T>) {
+    try {
+      return await this.orderModel.db.transaction(work);
+    } catch (error) {
+      if (this.isTransactionUnsupportedError(error)) {
+        throw new ServiceUnavailableException(
+          'Cần MongoDB replica set để cập nhật đơn hàng và tồn kho an toàn.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  private async executeCreateFlow(
+    items: CreateOrderDto['items'],
+    customerInfo: CreateOrderDto['customerInfo'],
+    paymentMethod: string,
+    couponCodes: string[] | undefined,
+    actor: any,
+    idempotencyKey: string | undefined,
+    session: ClientSession,
+  ) {
+    let subTotal = 0;
     const orderItems: any[] = [];
-
-    // Pre-generate ID: Tạo ID trước để dùng làm reference cho log kho
     const orderId = new Types.ObjectId();
+    const normalizedActor = {
+      userId: actor?.userId || 'Unknown',
+      email: actor?.email || 'Unknown',
+      role: actor?.role || 'Unknown',
+    };
 
-    // 1: Duyệt qua từng sản phẩm trong giỏ hàng
     for (const item of items) {
-      // Query giá và kho mới nhất từ DB
-      const product = await this.productModel.findById(item.productId);
+      if (!Number.isInteger(item.quantity) || item.quantity < 1) {
+        throw new BadRequestException('Số lượng sản phẩm không hợp lệ');
+      }
 
+      const product = await this.productModel
+        .findById(item.productId)
+        .session(session);
       if (!product) {
         throw new BadRequestException(
           `Sản phẩm ID ${item.productId} không tồn tại`,
@@ -58,25 +141,18 @@ export class OrdersService {
         );
       }
 
-      // TRỪ KHO
-      // Gọi InventoryService để ghi log biến động kho và update số lượng tồn
       await this.inventoryService.adjustStock(
         item.productId,
-        -item.quantity, // Số lượng âm = Xuất kho
+        -item.quantity,
         InventoryType.SALE,
         `Bán hàng cho đơn #${orderId}`,
-        {
-          userId: actor?.userId || 'Unknown',
-          email: actor?.email || 'Unknown',
-          role: actor?.role || 'Unknown',
-        },
+        normalizedActor,
         orderId.toString(),
+        undefined,
+        undefined,
+        session,
       );
-
-      // Tính tiền: Dùng giá trong DB * số lượng
       subTotal += product.price * item.quantity;
-
-      // Lưu snapshot thông tin sản phẩm vào đơn hàng
       orderItems.push({
         productId: product._id,
         sku: product.sku || 'N/A',
@@ -88,47 +164,45 @@ export class OrdersService {
       });
     }
 
-    // 2: Xử lý Mã giảm giá (Hỗ trợ nhiều mã cùng lúc)
     let discountAmount = 0;
-    const usedCouponsList: any[] = [];
+    const usedCouponsList: Array<{
+      code: string;
+      discountValue: number;
+      couponId?: Types.ObjectId;
+    }> = [];
 
     if (couponCodes && couponCodes.length > 0) {
-      const uniqueCodes = [...new Set(couponCodes)]; // Loại bỏ mã trùng
+      const uniqueCodes = [
+        ...new Set(
+          couponCodes
+            .map((c) => c?.trim().toUpperCase())
+            .filter((c): c is string => Boolean(c)),
+        ),
+      ];
 
       for (const code of uniqueCodes) {
-        try {
-          // Validate mã: Có tồn tại? Còn hạn? Còn lượt dùng?
-          const coupon = await this.couponsService.validateCoupon(code);
+        const coupon = await this.couponsService.validateCoupon(
+          code,
+          subTotal,
+          session,
+        );
+        const currentDiscount =
+          coupon.type === 'PERCENT'
+            ? (subTotal * coupon.value) / 100
+            : coupon.value;
 
-          // Tính giá trị giảm
-          let currentDiscount = 0;
-          if (coupon.type === 'PERCENT') {
-            currentDiscount = (subTotal * coupon.value) / 100;
-          } else {
-            currentDiscount = coupon.value; // Giảm tiền mặt
-          }
+        await this.couponsService.incrementUsage(code, session);
 
-          discountAmount += currentDiscount;
-
-          usedCouponsList.push({
-            code: code,
-            value: currentDiscount,
-            couponId: coupon._id,
-          });
-
-          // Tăng đếm số lượt sử dụng mã
-          await this.couponsService.incrementUsage(code);
-        } catch (e) {
-          console.warn(`Mã giảm giá ${code} không áp dụng được: ${e.message}`);
-          // Silent fail: Bỏ qua mã lỗi, vẫn tạo đơn bình thường
-        }
+        discountAmount += currentDiscount;
+        usedCouponsList.push({
+          code,
+          discountValue: currentDiscount,
+          couponId: coupon._id,
+        });
       }
     }
 
-    // 3: Tính phí vận chuyển & Tổng tiền cuối cùng
     const shippingFee = this.calculateShippingFee(subTotal);
-
-    // Đảm bảo tổng giảm giá không vượt quá tổng tiền
     const maxDiscount = subTotal + shippingFee;
     if (discountAmount > maxDiscount) discountAmount = maxDiscount;
 
@@ -138,79 +212,64 @@ export class OrdersService {
     const paymentStatus =
       finalTotal === 0 ? PaymentStatus.PAID : PaymentStatus.UNPAID;
 
-    // 4: Lưu đơn hàng vào MongoDB
-    try {
-      const newOrder = await this.orderModel.create({
-        _id: orderId, // Sử dụng ID đã tạo trước đó
-        userId: actor.userId || null, // Null nếu là khách vãng lai
+    const orderDoc: Record<string, any> = {
+      _id: orderId,
+      userId: (actor?.userId || undefined) as any,
+      idempotencyKey,
+      customerInfo,
+      items: orderItems,
+      status,
+      paymentMethod,
+      paymentStatus,
+      history: [
+        {
+          status,
+          timestamp: new Date(),
+          note: 'Đơn hàng mới được khởi tạo',
+          updatedBy: (actor?.userId || undefined) as any,
+        },
+      ],
+      subTotal,
+      shippingFee,
+      discountAmount,
+      coupons: usedCouponsList,
+      totalAmount: finalTotal,
+    };
 
-        customerInfo: customerInfo, // Object { name, phone, address... }
-        items: orderItems,
-
-        status: status,
-        paymentMethod: paymentMethod,
-        paymentStatus: paymentStatus,
-
-        // Khởi tạo lịch sử đơn hàng
-        history: [
-          {
-            status: OrderStatus.PENDING,
-            timestamp: new Date(),
-            note: 'Đơn hàng mới được khởi tạo',
-            updatedBy: actor.userId || null,
-          },
-        ],
-
-        subTotal,
-        shippingFee,
-        discountAmount,
-        appliedCoupons: usedCouponsList,
-        totalAmount: finalTotal,
-      });
-
-      return newOrder;
-    } catch (error) {
-      console.error('Lỗi khi lưu đơn hàng:', error);
-      throw new BadRequestException(
-        'Không thể tạo đơn hàng, vui lòng thử lại sau.',
-      );
-    }
+    const [created] = await this.orderModel.create([orderDoc as any], {
+      session,
+    });
+    return created;
   }
 
-  // Helper: Tính phí ship
   private calculateShippingFee(subTotal: number): number {
-    const FREE_SHIP_THRESHOLD = 500000; // Trên 500k miễn phí
-    const BASE_FEE = 30000; // Phí cố định 30k
+    const FREE_SHIP_THRESHOLD = 500000;
+    const BASE_FEE = 30000;
     return subTotal >= FREE_SHIP_THRESHOLD ? 0 : BASE_FEE;
   }
 
-  /**
-   * Lấy danh sách đơn hàng (Admin Dashboard)
-   */
   async findAll(page: number = 1, limit: number = 10, keyword?: string) {
     const filter: any = {};
 
     if (keyword && keyword.trim() !== '') {
-      const regex = new RegExp(keyword.trim(), 'i'); // Case-insensitive
-      const numKeyword = Number(keyword);
+      const trimmed = keyword.trim();
+      const regex = new RegExp(escapeRegex(trimmed), 'i');
+      const numKeyword = Number(trimmed);
 
-      // Tìm kiếm trên các trường Text
       const orQuery: any[] = [
         { 'customerInfo.name': regex },
         { 'customerInfo.phone': regex },
-        { 'customerInfo.address.city': regex }, // Tìm theo thành phố
+        { 'customerInfo.address.city': regex },
         { status: regex },
-        { 'items.productName': regex }, // Tìm theo tên sản phẩm trong đơn
+        { 'items.productName': regex },
       ];
 
-      // Nếu keyword là số -> Tìm theo Tổng tiền
       if (!isNaN(numKeyword)) {
         orQuery.push({ totalAmount: numKeyword });
       }
 
-      // Nếu keyword là ID -> Tìm theo Mã đơn
-      if (isValidObjectId(keyword)) {
-        orQuery.push({ _id: keyword });
+      if (isValidObjectId(trimmed)) {
+        orQuery.push({ _id: trimmed });
       }
 
       filter.$or = orQuery;
@@ -221,7 +280,7 @@ export class OrdersService {
     const [data, total] = await Promise.all([
       this.orderModel
         .find(filter)
-        .sort({ createdAt: -1, _id: -1 }) // Mới nhất lên đầu
+        .sort({ createdAt: -1, _id: -1 })
         .skip(skip)
         .limit(limit)
         .exec(),
@@ -236,180 +295,140 @@ export class OrdersService {
     };
   }
 
-  /**
-   * Lấy chi tiết đơn hàng theo ID
-   */
   async findOne(id: string) {
+    if (!isValidObjectId(id)) {
+      throw new BadRequestException('ID đơn hàng không hợp lệ');
+    }
     return this.orderModel.findById(id).exec();
   }
 
-  /**
-   * Lấy danh sách đơn hàng CỦA TÔI (Client)
-   */
   async findByUser(userId: string) {
     return this.orderModel.find({ userId }).sort({ createdAt: -1 }).exec();
   }
 
-  /**
-   * Cập nhật trạng thái đơn (Admin)
-   * Trả về { oldData, newData } để ghi Audit Log
-   */
   async updateStatus(id: string, status: string, actor: any) {
+    if (status === OrderStatus.CANCELLED)
+      return this.adminCancelOrder(id, actor);
+    if (!Object.values(OrderStatus).includes(status as OrderStatus)) {
+      throw new BadRequestException('Trạng thái không hợp lệ');
+    }
     const oldOrder = await this.orderModel.findById(id).lean();
     if (!oldOrder) throw new BadRequestException('Đơn hàng không tồn tại');
 
-    const updateOrder = await this.orderModel.findByIdAndUpdate(
-      id,
+    const updateOrder = await this.orderModel.findOneAndUpdate(
+      { _id: id, status: { $ne: OrderStatus.CANCELLED } },
       {
-        status: status,
-        // Push thêm vào lịch sử
+        status,
         $push: {
           history: {
-            status: status,
-            updatedBy: actor.userId,
+            status,
+            updatedBy: actor?.userId,
             timestamp: new Date(),
             note: 'Cập nhật bởi Admin',
           },
         },
       },
-      { new: true },
+      { returnDocument: 'after' },
     );
 
+    if (!updateOrder)
+      throw new BadRequestException('Không thể mở lại đơn đã hủy');
     return {
       oldData: oldOrder,
       newData: updateOrder,
     };
   }
 
-  /**
-   * KHÁCH HÀNG TỰ HỦY ĐƠN
-   * Logic: Chỉ hủy được đơn của chính mình & Đơn chưa giao.
-   * Hoàn lại kho (Inventory Return).
-   */
   async cancelOrder(orderId: string, actor: any) {
-    const userId = actor.userId;
-
-    // 1. Kiểm tra điều kiện
-    const oldOrder = await this.orderModel
-      .findOne({ _id: orderId, userId })
-      .lean();
-
-    if (!oldOrder)
-      throw new BadRequestException(
-        'Đơn hàng không tồn tại hoặc không chính chủ.',
-      );
-
-    // Chỉ cho hủy khi PENDING hoặc CONFIRMED (chưa giao cho shipper)
-    if (['SHIPPING', 'COMPLETED', 'CANCELLED'].includes(oldOrder.status)) {
-      throw new BadRequestException(
-        'Đơn hàng đang giao hoặc đã hoàn tất, không thể hủy.',
-      );
-    }
-
-    // 2. Cập nhật trạng thái
-    const newOrder = await this.orderModel.findByIdAndUpdate(
-      orderId,
-      {
-        status: OrderStatus.CANCELLED,
-        cancelReason: 'Khách hàng tự hủy',
-        $push: {
-          history: {
-            status: OrderStatus.CANCELLED,
-            updatedBy: userId,
-            timestamp: new Date(),
-            note: 'Khách hàng yêu cầu hủy',
-          },
-        },
-      },
-      { new: true },
-    );
-
-    // 3. HOÀN LẠI KHO (Back Inventory)
-    if (oldOrder.items) {
-      for (const item of oldOrder.items) {
-        await this.inventoryService.adjustStock(
-          item.productId.toString(),
-          item.quantity, // Số lượng dương = Nhập lại kho
-          InventoryType.RETURN,
-          `Khách hủy đơn #${orderId}`,
-          actor,
-          orderId.toString(),
-        );
-      }
-    }
-
-    return {
-      oldData: oldOrder,
-      newData: newOrder,
-    };
+    if (!actor?.userId)
+      throw new BadRequestException('Thiếu thông tin khách hàng');
+    return this.cancelInTransaction(orderId, actor, false);
   }
 
-  /**
-   * ADMIN HỦY ĐƠN (Force Cancel)
-   * Dùng khi hết hàng hoặc khách bom hàng.
-   * Hoàn kho.
-   */
   async adminCancelOrder(orderId: string, actor: any) {
-    const oldOrder = await this.orderModel.findById(orderId).lean();
-    if (!oldOrder) throw new BadRequestException('Đơn hàng không tồn tại');
+    return this.cancelInTransaction(orderId, actor, true);
+  }
 
-    // Admin quyền lực hơn, có thể hủy cả đơn đang Shipping (trường hợp shipper báo khách bom hàng)
-    if (oldOrder.status === OrderStatus.COMPLETED) {
-      throw new BadRequestException('Đơn hàng đã hoàn thành, không thể hủy.');
-    }
-
-    const newOrder = await this.orderModel.findByIdAndUpdate(
-      orderId,
-      {
-        status: OrderStatus.CANCELLED,
-        cancelReason: 'Admin hủy đơn',
-        $push: {
-          history: {
-            status: OrderStatus.CANCELLED,
-            updatedBy: actor.userId,
-            timestamp: new Date(),
-            note: 'Admin hủy đơn',
+  private cancelInTransaction(orderId: string, actor: any, admin: boolean) {
+    return this.inTransaction(async (session) => {
+      const reason = admin ? 'Admin hủy đơn' : 'Khách hàng tự hủy';
+      const oldOrder = await this.orderModel
+        .findOneAndUpdate(
+          {
+            _id: orderId,
+            ...(admin
+              ? {}
+              : {
+                  userId: isValidObjectId(actor.userId)
+                    ? {
+                        $in: [
+                          String(actor.userId),
+                          new Types.ObjectId(actor.userId),
+                        ],
+                      }
+                    : actor.userId,
+                }),
+            status: admin
+              ? { $nin: [OrderStatus.COMPLETED, OrderStatus.CANCELLED] }
+              : { $in: [OrderStatus.PENDING, OrderStatus.CONFIRMED] },
           },
-        },
-      },
-      { new: true },
-    );
+          {
+            $set: { status: OrderStatus.CANCELLED, cancelReason: reason },
+            $push: {
+              history: {
+                status: OrderStatus.CANCELLED,
+                updatedBy: actor?.userId,
+                timestamp: new Date(),
+                note: reason,
+              },
+            },
+          },
+          { returnDocument: 'before', session },
+        )
+        .lean();
+      if (!oldOrder) {
+        throw new BadRequestException(
+          'Đơn hàng không tồn tại hoặc không thể hủy.',
+        );
+      }
 
-    // Hoàn kho
-    if (oldOrder.items) {
       for (const item of oldOrder.items) {
         await this.inventoryService.adjustStock(
           item.productId.toString(),
           item.quantity,
-          InventoryType.ADJUST, // Dùng ADJUST hoặc RETURN đều được
-          `Admin hủy đơn #${orderId}`,
+          InventoryType.RETURN,
+          reason + ' #' + orderId,
           actor,
-          orderId.toString(),
+          orderId,
+          undefined,
+          undefined,
+          session,
         );
       }
-    }
-
-    return {
-      oldData: oldOrder,
-      newData: newOrder,
-    };
+      const coupons = oldOrder.coupons?.length
+        ? oldOrder.coupons
+        : ((oldOrder as { appliedCoupons?: { code: string }[] })
+            .appliedCoupons ?? []);
+      for (const coupon of coupons) {
+        if (coupon.code)
+          await this.couponsService.decrementUsage(coupon.code, session);
+      }
+      const newOrder = await this.orderModel.findById(orderId).session(session);
+      return { oldData: oldOrder, newData: newOrder };
+    });
   }
 
-  // Lấy lịch sử mua hàng của 1 user (Admin xem profile khách)
   async getAllOrdersByUserId(userId: string) {
     return this.orderModel.find({ userId }).sort({ createdAt: -1 }).exec();
   }
 
-  /**
-   * Cập nhật trạng thái thanh toán
-   */
-  async updatePaymentStatus(id: string, paymentStatus: string, actor: any) {
+  async updatePaymentStatus(id: string, paymentStatus: string, _actor: any) {
     const oldOrder = await this.orderModel.findById(id).lean();
     if (!oldOrder) throw new BadRequestException('Đơn hàng không tồn tại');
 
     const newOrder = await this.orderModel.findByIdAndUpdate(
       id,
-      { paymentStatus: paymentStatus },
+      { paymentStatus },
       { new: true },
     );
 

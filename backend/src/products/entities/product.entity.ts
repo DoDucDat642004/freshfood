@@ -21,7 +21,6 @@ class Nutrition {
  */
 @Schema({ timestamps: true })
 export class Product {
-  // --- THÔNG TIN CƠ BẢN ---
 
   // trim: true -> Tự động cắt khoảng trắng đầu cuối (VD: " Tao " -> "Tao")
   @Prop({ required: true, trim: true })
@@ -47,14 +46,12 @@ export class Product {
   @Prop({ type: [String], default: [] })
   tags: string[];
 
-  // --- HÌNH ẢNH ---
   @Prop({ required: true })
   thumbnail: string;
 
   @Prop([String])
   images: string[];
 
-  // --- GIÁ & KHO ---
   @Prop({ required: true, min: 0 })
   price: number;
 
@@ -67,7 +64,6 @@ export class Product {
   @Prop({ default: 'kg' })
   unit: string;
 
-  // --- CHI TIẾT SẢN PHẨM ---
   @Prop()
   shortDescription: string;
 
@@ -87,7 +83,6 @@ export class Product {
   @Prop({ type: [Nutrition], default: [] })
   nutrition: Nutrition[];
 
-  // --- ĐÁNH GIÁ & TRẠNG THÁI ---
   @Prop({ default: 0, min: 0, max: 5 })
   rating: number;
 

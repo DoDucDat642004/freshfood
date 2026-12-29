@@ -3,7 +3,6 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  IsBoolean,
 } from 'class-validator';
 
 export class CreateSupplierDto {

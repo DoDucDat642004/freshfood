@@ -1,3 +1,4 @@
+import { escapeRegex } from '../common/utils/regex.util';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
@@ -30,7 +31,7 @@ export class SuppliersService {
 
     // 3. Logic tìm kiếm (Search)
     if (keyword && keyword.trim()) {
-      const regex = new RegExp(keyword, 'i'); // 'i' = Không phân biệt hoa thường
+      const regex = new RegExp(escapeRegex(keyword.trim()), 'i'); // 'i' = Không phân biệt hoa thường
 
       // Tìm kiếm keyword trong các trường sau:
       filter.$or = [

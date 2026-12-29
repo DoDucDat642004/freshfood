@@ -1,3 +1,4 @@
+import { escapeRegex } from '../common/utils/regex.util';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { MailService } from 'src/mail/mail.service';
 import { InjectModel } from '@nestjs/mongoose';
@@ -36,7 +37,7 @@ export class ContactService {
 
     if (keyword && keyword.trim() !== '') {
       // Tạo Regex: 'i' nghĩa là không phân biệt hoa thường (Case-insensitive)
-      const regex = new RegExp(keyword.trim(), 'i');
+      const regex = new RegExp(escapeRegex(keyword.trim()), 'i');
 
       // Tìm kiếm trên nhiều trường Text cùng lúc ($or)
       const orQuery: any[] = [

@@ -1,8 +1,6 @@
-import { NestFactory, Reflector } from '@nestjs/core';
+import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
-import { AuthorizationGuard } from './guards/authorization.guard';
-import { UsersService } from './users/users.service';
 import { ConfigService } from '@nestjs/config';
 
 async function bootstrap() {
@@ -21,10 +19,6 @@ async function bootstrap() {
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     credentials: true,
   });
-  // app.enableCors({
-  //   origin: '*',
-  //   credentials: true,
-  // });
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

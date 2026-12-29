@@ -60,12 +60,10 @@ export class UpdateProfileDto {
   @IsDateString()
   dateOfBirth?: Date;
 
-  // --- DÀNH CHO ADMIN QUẢN LÝ NHÂN VIÊN ---
   @IsOptional()
   @IsString()
   employeeCode?: string; // Mã nhân viên
 
-  // --- DÀNH CHO KHÁCH HÀNG (Sổ địa chỉ) ---
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true }) // Validate từng phần tử trong mảng

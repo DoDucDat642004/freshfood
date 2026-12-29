@@ -8,7 +8,7 @@ import { Resource } from '../enums/resource.enum';
 @Schema({ _id: false })
 class Permission {
   // Lưu Resource (VD: 'Product')
-  @Prop({ required: true, enum: Resource })
+  @Prop({ type: String, required: true, enum: Resource })
   resource: Resource;
 
   // Lưu mảng các Action (VD: ['CREATE', 'READ'])

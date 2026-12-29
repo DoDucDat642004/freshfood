@@ -87,7 +87,6 @@ export class RolesController {
   @Permissions([{ resource: Resource.roles, actions: [Action.delete] }])
   @Audit(Resource.roles, Action.delete) // Ghi log delete
   async deleteRole(@Param('id') id: string) {
-    console.log('Xóa Role với ID:', id);
     return this.rolesService.deleteRole(id);
   }
 }

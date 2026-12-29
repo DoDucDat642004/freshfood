@@ -5,7 +5,6 @@ import {
   Body,
   Patch,
   Param,
-  Delete,
   UseGuards,
   Req,
   UseInterceptors,
@@ -22,7 +21,6 @@ import { Action } from 'src/roles/enums/action.enum';
 import { AuthorizationGuard } from 'src/guards/authorization.guard';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { ReplyReviewDto } from './dto/reply-review.dto';
-import { User } from 'src/users/entities/user.entity';
 
 @Controller('reviews')
 @UseInterceptors(AuditInterceptor)
@@ -53,7 +51,6 @@ export class ReviewsController {
     @Body() updateDto: UpdateReviewDto,
     @Req() req,
   ) {
-    console.log('OK');
     return this.reviewsService.updateByUser(id, updateDto, req.user.userId);
   }
 

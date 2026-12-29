@@ -46,8 +46,6 @@ export class Department {
 
 export const DepartmentSchema = SchemaFactory.createForClass(Department);
 
-// --- INDEX ---
-
 /**
  * Partial Unique Index cho Tên phòng ban.
  * Logic: Tên phòng ban phải duy nhất, nhưng chỉ áp dụng với các phòng ban chưa xóa.

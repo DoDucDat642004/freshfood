@@ -1,3 +1,4 @@
+import { escapeRegex } from '../common/utils/regex.util';
 import {
   BadRequestException,
   forwardRef,
@@ -10,15 +11,13 @@ import { isValidObjectId, Model, Types } from 'mongoose';
 import { User, UserDocument } from './entities/user.entity';
 import * as bcrypt from 'bcrypt';
 import { RolesService } from '../roles/roles.service';
-import { AuditLogsService } from '../audit-logs/audit-logs.service';
 
 @Injectable()
 export class UsersService {
   constructor(
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     @Inject(forwardRef(() => RolesService))
-    private rolesService: RolesService, // Dùng để lấy Role
-    private auditLogsService: AuditLogsService,
+    private rolesService: RolesService,
   ) {}
 
   /**
@@ -102,12 +101,10 @@ export class UsersService {
    * - Dùng khi thăng chức nhân viên hoặc phân quyền admin
    */
   async updateRole(userId: string, roleId: string, actor: any) {
-    const oldRole = this.userModel.findById(userId); // (Lấy dữ liệu cũ để log nếu cần)
-    const newRole = this.userModel.findByIdAndUpdate(
-      userId,
-      { roleId: roleId },
-      { new: true },
-    );
+    const oldRole = await this.userModel.findById(userId).select('-password').lean();
+    const newRole = await this.userModel
+      .findByIdAndUpdate(userId, { roleId }, { new: true })
+      .select('-password');
 
     return {
       oldData: oldRole,
@@ -153,7 +150,7 @@ export class UsersService {
 
     // 2. Logic tìm kiếm (Search)
     if (keyword && keyword.trim()) {
-      const regex = new RegExp(keyword, 'i');
+      const regex = new RegExp(escapeRegex(keyword.trim()), 'i');
       filter.$or = [{ name: regex }, { email: regex }, { phone: regex }];
       if (isValidObjectId(keyword)) {
         filter.$or.push({ _id: keyword });
@@ -200,7 +197,7 @@ export class UsersService {
     }
 
     if (keyword && keyword.trim().length > 0) {
-      const regex = new RegExp(keyword.trim(), 'i');
+      const regex = new RegExp(escapeRegex(keyword.trim()), 'i');
       const orArray: any[] = [
         { name: regex },
         { email: regex },
@@ -302,9 +299,7 @@ export class UsersService {
     return user;
   }
 
-  // =================================================================
   // CÁC HÀM WISHLIST (YÊU THÍCH)
-  // =================================================================
 
   /**
    * Toggle Wishlist (Thích/Bỏ thích)

@@ -29,9 +29,7 @@ class UserAddress {
 
 @Schema({ timestamps: true }) // Tự động tạo createdAt, updatedAt
 export class User extends Document {
-  // =================================================================
   // 1. THÔNG TIN ĐĂNG NHẬP (CORE AUTH)
-  // =================================================================
   @Prop({ required: true })
   name: string;
 
@@ -52,24 +50,20 @@ export class User extends Document {
   @Prop({ type: Types.ObjectId, ref: 'Role', required: true })
   roleId: Role;
 
-  // =================================================================
   // 2. THÔNG TIN CÁ NHÂN (PROFILE)
-  // =================================================================
   @Prop()
   avatar: string;
 
   @Prop()
   phone: string;
 
-  @Prop({ enum: ['Male', 'Female', 'Other'] })
+  @Prop({ type: String, enum: ['Male', 'Female', 'Other'] })
   gender: string;
 
   @Prop()
   dateOfBirth: Date;
 
-  // =================================================================
   // 3. DÀNH CHO KHÁCH HÀNG (E-COMMERCE)
-  // =================================================================
 
   // Sổ địa chỉ giao hàng (Mảng các object con)
   @Prop({ type: [SchemaFactory.createForClass(UserAddress)], default: [] })
@@ -80,9 +74,7 @@ export class User extends Document {
   @Prop({ type: [{ type: Types.ObjectId, ref: 'Product' }], default: [] })
   wishlist: Product[];
 
-  // =================================================================
   // 4. DÀNH CHO NHÂN VIÊN (INTERNAL MANAGEMENT)
-  // =================================================================
   @Prop()
   employeeCode?: string; // Mã nhân viên (NV001)
 
@@ -90,9 +82,7 @@ export class User extends Document {
   @Prop({ type: Types.ObjectId, ref: 'Department', required: false })
   department?: Department;
 
-  // =================================================================
   // 5. TRẠNG THÁI & HỆ THỐNG
-  // =================================================================
   @Prop({ default: true })
   isActive: boolean; // Khóa/Mở tài khoản
 

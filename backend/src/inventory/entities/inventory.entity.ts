@@ -35,7 +35,7 @@ export class InventoryLog {
   /**
    * Loại hành động (Nhập, Xuất, Hủy...).
    */
-  @Prop({ required: true, enum: InventoryType })
+  @Prop({ type: String, required: true, enum: InventoryType })
   type: InventoryType;
 
   /**

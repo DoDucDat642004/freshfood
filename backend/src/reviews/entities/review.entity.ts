@@ -61,8 +61,6 @@ export class Review {
 
 export const ReviewSchema = SchemaFactory.createForClass(Review);
 
-// --- INDEX ---
-
 // 1. Compound Index: Tìm review theo Sản phẩm + Sắp xếp mới nhất
 ReviewSchema.index({ productId: 1, createdAt: -1 });
 

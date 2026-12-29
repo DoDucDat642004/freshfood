@@ -1,3 +1,4 @@
+import { escapeRegex } from '../common/utils/regex.util';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { AuditLog, AuditLogDocument } from './entities/audit-log.entity';
@@ -34,7 +35,6 @@ export class AuditLogsService {
     // 2. Khởi tạo bộ lọc cơ bản
     const filter: any = {};
 
-    // --- LOGIC LỌC THEO THỜI GIAN  ---
     if (fromDate || toDate) {
       filter.createdAt = {};
       if (fromDate) {
@@ -49,9 +49,8 @@ export class AuditLogsService {
       }
     }
 
-    // --- LOGIC TÌM KIẾM TỪ KHÓA (KEYWORD) ---
     if (keyword && keyword.trim()) {
-      const regex = new RegExp(keyword.trim(), 'i');
+      const regex = new RegExp(escapeRegex(keyword.trim()), 'i');
 
       const orConditions: any[] = [
         { resource: regex }, // Tìm theo tên Resource (Product, User...)

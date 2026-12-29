@@ -1,3 +1,4 @@
+import { escapeRegex } from '../common/utils/regex.util';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateBlogDto } from './dtos/create-blog.dto';
 import { UpdateBlogDto } from './dtos/update-blog.dto';
@@ -16,7 +17,7 @@ export class BlogsService {
   async create(createBlogDto: CreateBlogDto, userId: string) {
     return this.blogModel.create({
       ...createBlogDto,
-      author: userId, // Gắn ID tác giả vào bài viết
+      author: userId as any, // Gắn ID tác giả vào bài viết
     });
   }
 
@@ -68,7 +69,7 @@ export class BlogsService {
 
     // 3. Nếu có từ khóa -> Thêm điều kiện tìm kiếm ($or)
     if (keyword && keyword.trim()) {
-      const regex = new RegExp(keyword.trim(), 'i'); // 'i': Không phân biệt hoa thường
+      const regex = new RegExp(escapeRegex(keyword.trim()), 'i'); // 'i': Không phân biệt hoa thường
       filter.$or = [
         { title: regex }, // Tìm trong tiêu đề
         { shortDescription: regex }, // Tìm trong mô tả ngắn

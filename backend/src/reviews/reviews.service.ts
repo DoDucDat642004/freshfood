@@ -17,8 +17,8 @@ export class ReviewsService {
     // Lưu Review
     const review = await this.reviewModel.create({
       ...createReviewDto,
-      userId: new Types.ObjectId(userId), // Lưu ObjectId để dễ populate
-      productId: new Types.ObjectId(createReviewDto.productId),
+      userId: new Types.ObjectId(userId) as any, // Lưu ObjectId để dễ populate
+      productId: new Types.ObjectId(createReviewDto.productId) as any,
     });
 
     // Tính toán lại rating trung bình cho Product
@@ -62,7 +62,7 @@ export class ReviewsService {
   // Lấy list review
   async findByProduct(productId: string) {
     return this.reviewModel
-      .find({ productId: new Types.ObjectId(productId) })
+      .find({ productId: new Types.ObjectId(productId) as any })
       .populate('userId', 'name avatar email role')
       .sort({ createdAt: -1, _id: -1 })
       .exec();
@@ -76,10 +76,9 @@ export class ReviewsService {
     updateDto: UpdateReviewDto,
     userId: string,
   ) {
-    console.log(reviewId);
     const review = await this.reviewModel.findOne({
       _id: new Types.ObjectId(reviewId),
-      userId: new Types.ObjectId(userId), // Quan trọng: Đảm bảo chỉ sửa bài của chính mình
+      userId: new Types.ObjectId(userId) as any, // Quan trọng: Đảm bảo chỉ sửa bài của chính mình
     });
 
     if (!review) {

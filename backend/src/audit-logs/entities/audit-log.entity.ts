@@ -72,8 +72,6 @@ export class AuditLog {
 
 export const AuditLogSchema = SchemaFactory.createForClass(AuditLog);
 
-// --- INDEX (CHIẾN LƯỢC TRUY VẤN) ---
-
 // 1. Index kép: Tìm lịch sử của MỘT đối tượng cụ thể.
 // VD: Xem lịch sử sửa đổi của Đơn hàng #123.
 AuditLogSchema.index({ resource: 1, resourceId: 1 });

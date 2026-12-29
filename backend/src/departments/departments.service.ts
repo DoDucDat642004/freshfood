@@ -1,3 +1,4 @@
+import { escapeRegex } from '../common/utils/regex.util';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { CreateDepartmentDto } from './dtos/create-department.dto';
 import { UpdateDepartmentDto } from './dtos/update-department.dto';
@@ -44,7 +45,7 @@ export class DepartmentsService {
 
     // 3. Xây dựng bộ lọc tìm kiếm (Search)
     if (keyword && keyword.trim()) {
-      const regex = new RegExp(keyword, 'i'); // 'i': Không phân biệt hoa thường
+      const regex = new RegExp(escapeRegex(keyword.trim()), 'i'); // 'i': Không phân biệt hoa thường
 
       // Tìm trong Tên hoặc Mô tả
       filter.$or = [{ name: regex }, { description: regex }];

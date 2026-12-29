@@ -52,8 +52,6 @@ export class Category {
 
 export const CategorySchema = SchemaFactory.createForClass(Category);
 
-// --- GIẢI THÍCH VỀ PARTIAL FILTER EXPRESSION INDEX ---
-
 /**
  * VẤN ĐỀ:
  * Nếu dùng @Prop({ unique: true }) cho slug:

@@ -2,14 +2,18 @@ import {
   Body,
   Controller,
   Headers,
+  Logger,
   Post,
   UnauthorizedException,
 } from '@nestjs/common';
+import { timingSafeEqual } from 'crypto';
 import { WebhookService } from './webhook.service';
 import { WebhookDto } from './dtos/create-webhook.dto';
 
 @Controller('webhook')
 export class WebhookController {
+  private readonly logger = new Logger(WebhookController.name);
+
   constructor(private readonly webhookService: WebhookService) {}
 
   @Post('sepay')
@@ -17,26 +21,30 @@ export class WebhookController {
     @Body() payload: WebhookDto,
     @Headers('authorization') authHeader: string,
   ) {
-    // console.log('SePay Webhook Payload:', JSON.stringify(payload));
-    // console.log('Header Auth:', authHeader);
+    const expectedKey = process.env.SEPAY_API_KEY?.trim();
+    if (!expectedKey) {
+      this.logger.error('SEPAY_API_KEY is not configured');
+      throw new UnauthorizedException('Cấu hình SePay API Key chưa sẵn sàng');
+    }
 
-    // 2. Check Token
-    // 2. Tách Token (Xử lý cả "Bearer ..." và "Apikey ...")
-    // Logic: Tách chuỗi bằng khoảng trắng, lấy phần tử cuối cùng
-    // VD: "Bearer 12345" -> "12345"
-    // VD: "Apikey 12345" -> "12345"
-    // VD: "12345"        -> "12345"
-    const parts = authHeader?.split(' ');
+    const trimmedHeader = authHeader?.trim() || '';
+    const parts = trimmedHeader.split(/\s+/);
     const token =
-      parts && parts.length > 1 ? parts[parts.length - 1] : authHeader;
-    if (token !== process.env.SEPAY_API_KEY) {
-      console.error('Sai Token SePay');
+      parts.length > 1 ? parts[parts.length - 1] : trimmedHeader;
+
+    const expectedBuf = Buffer.from(expectedKey, 'utf8');
+    const actualBuf = Buffer.from(token, 'utf8');
+
+    if (
+      !token ||
+      expectedBuf.length !== actualBuf.length ||
+      !timingSafeEqual(expectedBuf, actualBuf)
+    ) {
+      this.logger.warn('Rejected SePay webhook with invalid API key');
       throw new UnauthorizedException('Sai SePay API Key');
     }
 
-    // 3. Gọi service
     await this.webhookService.handleSepayWebhook(payload);
-
     return { success: true };
   }
 }

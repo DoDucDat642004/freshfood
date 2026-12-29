@@ -1,3 +1,4 @@
+import { escapeRegex } from '../common/utils/regex.util';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -44,7 +45,7 @@ export class CategoriesService {
     // 2. Logic tìm kiếm (Search)
     if (keyword && keyword.trim() !== '') {
       // Tạo Regex không phân biệt hoa thường ('i')
-      const regex = new RegExp(keyword.trim(), 'i');
+      const regex = new RegExp(escapeRegex(keyword.trim()), 'i');
 
       // Tìm kiếm trong Tên HOẶC Slug HOẶC Mô tả
       filter.$or = [{ name: regex }, { slug: regex }, { description: regex }];

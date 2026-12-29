@@ -27,7 +27,6 @@ export class Blog {
   @Prop()
   thumbnail: string;
 
-  // --- QUAN TRỌNG: LIÊN KẾT BẢNG (RELATIONSHIP) ---
   // type: Types.ObjectId -> Lưu ID của User
   // ref: 'User' -> Tham chiếu tới Schema User (để dùng hàm .populate('author') lấy thông tin user)
   @Prop({ type: Types.ObjectId, ref: 'User', required: true })

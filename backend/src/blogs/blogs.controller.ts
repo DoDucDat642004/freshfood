@@ -28,10 +28,8 @@ import { Audit } from 'src/common/decorators/audit.decorator';
 export class BlogsController {
   constructor(private readonly blogsService: BlogsService) {}
 
-  // ==================================================================
   // PHẦN 1: PUBLIC ROUTES (KHÔNG CẦN LOGIN)
   // Các route này ai cũng truy cập được để xem bài viết
-  // ==================================================================
 
   /**
    * Lấy danh sách bài viết đã xuất bản (Published)
@@ -54,10 +52,8 @@ export class BlogsController {
     return this.blogsService.findOne(id);
   }
 
-  // ==================================================================
   // PHẦN 2: ADMIN / STAFF ROUTES (CẦN LOGIN & QUYỀN)
   // Các route này dùng để quản lý nội dung
-  // ==================================================================
 
   /**
    * Tạo bài viết mới

@@ -46,6 +46,7 @@ export class Contact {
    */
   @Prop({
     required: true,
+    type: String,
     enum: ContactStatus,
     default: ContactStatus.PENDING,
     index: true,
@@ -73,6 +74,5 @@ export class Contact {
 
 export const ContactSchema = SchemaFactory.createForClass(Contact);
 
-// --- INDEX ---
 // Tạo Compound Index (Chỉ mục kép): Giúp sắp xếp tin nhắn mới nhất nhanh hơn
 ContactSchema.index({ createdAt: -1 });

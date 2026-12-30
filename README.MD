@@ -1,5 +1,7 @@
 # FreshFood (`freshfood`) — Full-Stack Organic Grocery Platform & RAG Assistant
 
+[![CI](https://github.com/DoDucDat642004/freshfood/workflows/CI/badge.svg)](https://github.com/DoDucDat642004/freshfood/blob/main/.github/workflows/ci.yml)
+
 Full-stack e-commerce platform for fresh produce and organic groceries featuring a **NestJS 11 + MongoDB** transactional API (`backend/`), a **Next.js 16 (App Router) + React 19** storefront and admin dashboard (`frontend/`), and a **FastAPI + Gemini + FAISS** product RAG chatbot (`chatbot/`).
 
 ## Architecture & Key Capabilities

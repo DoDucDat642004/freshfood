@@ -96,7 +96,10 @@ bash test/run-mongo-integration.sh   # requires local mongod or Docker
 cd ../frontend && npx tsc --noEmit && npm run build
 
 # Chatbot: Offline security & UTF-8 JSON cache regression test
-cd .. && pytest chatbot -q
+cd ..
+# Use Python 3.11 in a virtual environment
+python -m pip install -r chatbot/requirements.txt
+python -m unittest discover -s chatbot -v
 ```
 
 All checks are enforced in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); `npm audit --omit=dev` reports **0** production vulnerabilities across both `backend/` and `frontend/`.

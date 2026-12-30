@@ -59,6 +59,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Install chatbot dependencies without the model runtime
+        run: |
+          grep -v '^sentence-transformers' chatbot/requirements.txt > "$RUNNER_TEMP/chatbot-test.txt"
+          python -m pip install -r "$RUNNER_TEMP/chatbot-test.txt"
       - name: Syntax check chatbot Python files
         run: python -m py_compile chatbot/gemini.py chatbot/test_chatbot_security.py
       - name: Run offline chatbot security and cache regression tests

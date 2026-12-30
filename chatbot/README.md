@@ -1,12 +1,20 @@
-## How to Run with Docker (Recommended)
+# FreshFood shopping assistant
 
-**Step 1: Build the Docker Image**
-Open your terminal in the project folder and run:
-`docker build -t chatbot-freshfood .`
+Start Docker from this directory with `GEMINI_API_KEY` set in your shell.
 
-**Step 2: Run the Container**
-Replace `your_api_key_here` with your actual Gemini API Key:
-`docker run -d --name chatbot-app -p 8000:8000 -e GEMINI_API_KEY="your_api_key_here" --restart always chatbot-freshfood`
+```bash
+docker build -t chatbot-freshfood .
+docker run --rm -p 127.0.0.1:8000:8000 -e GEMINI_API_KEY chatbot-freshfood
+```
 
-**Step 3: Test the AI Assistant**
-Open your browser and visit: `http://localhost:8000/`
+Open http://localhost:8000/. The first startup downloads the multilingual embedding model.
+
+## Catalog updates
+
+The assistant reads four JSON exports from `data/` for products, categories, blogs and coupons. It has no live MongoDB connection. Rebuild the image and restart after changing the exports. When running directly from Python, restart the service after replacing the files.
+
+On startup, reuse requires the same ordered documents and model name, a matching index checksum, vector count and dimension. An empty catalog or unavailable retrieval returns HTTP 503 before Gemini is called. A read-only cache still allows in-memory retrieval.
+
+## Offline regression tests
+
+Run `python -m unittest discover -s chatbot -v` from the repository root after installing dependencies. Tests exercise FAISS with a deterministic encoder. They check cache behavior and price updates without measuring model relevance or calling Gemini.

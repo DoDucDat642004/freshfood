@@ -1,0 +1,12 @@
+**
+!requirements.txt
+!gemini.py
+!templates/
+templates/**
+!templates/index.html
+!data/
+data/**
+!data/database.products.json
+!data/database.blogs.json
+!data/database.categories.json
+!data/database.coupons.json

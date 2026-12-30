@@ -3,7 +3,9 @@
 import asyncio
 from contextlib import asynccontextmanager
 from datetime import datetime
+import hashlib
 import json
+from pathlib import Path
 import logging
 import os
 import re
@@ -184,22 +186,37 @@ def _format_coupon_docs(coupons: list[dict]) -> list[str]:
     return docs
 
 
-def _try_restore_cache() -> bool:
-    if not (os.path.exists(INDEX_FILE) and os.path.exists(DOCS_FILE)):
-        return False
+def _restore_index(documents: list[str], dimension: int):
+    """Only use vectors paired with the current catalog in its original order."""
     try:
-        index = faiss.read_index(INDEX_FILE)
-        with open(DOCS_FILE, encoding="utf-8") as handle:
-            documents = json.load(handle)
-        if not isinstance(documents, list) or not all(isinstance(x, str) for x in documents):
-            raise ValueError("Cached documents payload must be a list of strings")
-        rag_db["index"] = index
-        rag_db["documents"] = documents
-        logger.info("Restored %d indexed documents from %s", len(documents), CACHE_DIR)
-        return True
+        manifest = json.loads(Path(DOCS_FILE).read_text(encoding="utf-8"))
+        if not isinstance(manifest, dict) or manifest.get("model") != EMBEDDING_MODEL_NAME:
+            return None
+        if manifest.get("documents") != documents:
+            return None
+        payload = Path(INDEX_FILE).read_bytes()
+        if manifest.get("sha256") != hashlib.sha256(payload).hexdigest():
+            return None
+        index = faiss.deserialize_index(np.frombuffer(payload, dtype=np.uint8).copy())
+        if index.ntotal == len(documents) and index.d == dimension:
+            return index
+    except FileNotFoundError:
+        pass
     except (OSError, ValueError, RuntimeError) as exc:
-        logger.warning("Cache restore failed (%s); rebuilding FAISS index", exc)
-        return False
+        logger.warning("Rebuilding unreadable cache: %s", exc)
+    return None
+
+
+def _save_index(index, documents: list[str]) -> None:
+    payload = faiss.serialize_index(index).tobytes()
+    manifest = {
+        "model": EMBEDDING_MODEL_NAME,
+        "documents": documents,
+        "sha256": hashlib.sha256(payload).hexdigest(),
+    }
+    Path(CACHE_DIR).mkdir(exist_ok=True)
+    Path(INDEX_FILE).write_bytes(payload)
+    Path(DOCS_FILE).write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
 
 
 def _collect_all_documents() -> list[str]:
@@ -208,39 +225,33 @@ def _collect_all_documents() -> list[str]:
     documents.extend(_format_category_docs(_load_json_records(DATA_FILES["categories"], "categories")))
     documents.extend(_format_blog_docs(_load_json_records(DATA_FILES["blogs"], "blogs")))
     documents.extend(_format_coupon_docs(_load_json_records(DATA_FILES["coupons"], "coupons")))
-    if not documents:
-        logger.warning("No source records found; indexing fallback placeholder")
-        return ["Chưa có dữ liệu."]
     return documents
 
 
 def load_and_index_data(force_refresh: bool = False) -> None:
-    """Load embedding model and restore or build the local FAISS document index."""
+    """Validate the catalog on startup, including when reusing cached vectors."""
+    rag_db.update(model=None, index=None, documents=[])
+    documents = _collect_all_documents()
+    if not documents:
+        logger.warning("No catalog data available")
+        return
+
     try:
         model = SentenceTransformer(EMBEDDING_MODEL_NAME)
-        rag_db["model"] = model
+        index = None
+        if not force_refresh:
+            index = _restore_index(documents, model.get_sentence_embedding_dimension())
+        if index is None:
+            vectors = np.asarray(model.encode(documents), dtype="float32")
+            index = faiss.IndexFlatL2(vectors.shape[1])
+            index.add(vectors)
+            try:
+                _save_index(index, documents)
+            except (OSError, RuntimeError) as exc:
+                logger.warning("Serving from memory without persistent cache: %s", exc)
+        rag_db.update(model=model, index=index, documents=documents)
     except (OSError, RuntimeError, ValueError) as exc:
-        logger.error("Failed to load embedding model %s: %s", EMBEDDING_MODEL_NAME, exc)
-        return
-
-    if not force_refresh and _try_restore_cache():
-        return
-
-    os.makedirs(CACHE_DIR, exist_ok=True)
-    documents = _collect_all_documents()
-
-    try:
-        vectors = np.asarray(model.encode(documents), dtype="float32")
-        index = faiss.IndexFlatL2(vectors.shape[1])
-        index.add(vectors)
-        faiss.write_index(index, INDEX_FILE)
-        with open(DOCS_FILE, "w", encoding="utf-8") as handle:
-            json.dump(documents, handle, ensure_ascii=False)
-        rag_db["documents"] = documents
-        rag_db["index"] = index
-        logger.info("Indexed and cached %d documents", len(documents))
-    except (OSError, RuntimeError, ValueError) as exc:
-        logger.error("Failed to build FAISS index: %s", exc)
+        logger.error("Failed to initialize retrieval: %s", exc)
 
 
 def retrieve_context(query: str, k: int = 3) -> str:
@@ -249,7 +260,7 @@ def retrieve_context(query: str, k: int = 3) -> str:
     index = rag_db.get("index")
     documents = rag_db.get("documents")
     if not isinstance(model, SentenceTransformer) or index is None or not isinstance(documents, list):
-        return "Hệ thống đang khởi động..."
+        return ""
 
     try:
         query_vec = np.asarray(model.encode([query]), dtype="float32")
@@ -293,6 +304,8 @@ def chat(request: ChatRequest):
     if not question:
         raise HTTPException(status_code=422, detail="Câu hỏi không được để trống.")
     context = retrieve_context(question, k=4)
+    if not context.strip():
+        raise HTTPException(status_code=503, detail="Dữ liệu cửa hàng tạm thời chưa sẵn sàng.")
     prompt = (
         "Bạn là trợ lý ảo chuyên nghiệp của cửa hàng thực phẩm sạch FreshFood.\n\n"
         "DỮ LIỆU TÌM THẤY TỪ CỬA HÀNG:\n"

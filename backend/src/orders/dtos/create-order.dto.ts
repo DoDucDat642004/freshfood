@@ -14,34 +14,34 @@ import {
 class AddressDto {
   @IsNotEmpty({ message: 'Tỉnh/Thành phố không được để trống' })
   @IsString()
-  city: string;
+  city!: string;
 
   @IsNotEmpty({ message: 'Quận/Huyện không được để trống' })
   @IsString()
-  district: string;
+  district!: string;
 
   @IsNotEmpty({ message: 'Phường/Xã không được để trống' })
   @IsString()
-  ward: string;
+  ward!: string;
 
   @IsNotEmpty({ message: 'Số nhà/Tên đường không được để trống' })
   @IsString()
-  street: string;
+  street!: string;
 }
 
 class CustomerInfoDto {
   @IsNotEmpty({ message: 'Tên người nhận không được để trống' })
   @IsString()
-  name: string;
+  name!: string;
 
   @IsNotEmpty({ message: 'Số điện thoại không được để trống' })
   @IsString()
-  phone: string;
+  phone!: string;
 
   @IsNotEmpty()
   @ValidateNested()
   @Type(() => AddressDto)
-  address: AddressDto;
+  address!: AddressDto;
 
   @IsOptional()
   @IsString()
@@ -51,28 +51,28 @@ class CustomerInfoDto {
 class OrderItemDto {
   @IsNotEmpty({ message: 'ID sản phẩm là bắt buộc' })
   @IsString()
-  productId: string;
+  productId!: string;
 
   @IsNumber()
   @Min(1, { message: 'Số lượng phải ít nhất là 1' })
-  quantity: number;
+  quantity!: number;
 }
 
 export class CreateOrderDto {
   @IsNotEmpty()
   @ValidateNested()
   @Type(() => CustomerInfoDto)
-  customerInfo: CustomerInfoDto;
+  customerInfo!: CustomerInfoDto;
 
   @IsArray({ message: 'Danh sách sản phẩm phải là một mảng' })
   @ArrayMinSize(1, { message: 'Đơn hàng phải có ít nhất 1 sản phẩm' })
   @ValidateNested({ each: true })
   @Type(() => OrderItemDto)
-  items: OrderItemDto[];
+  items!: OrderItemDto[];
 
   @IsNotEmpty({ message: 'Phương thức thanh toán là bắt buộc' })
   @IsString()
-  paymentMethod: string;
+  paymentMethod!: string;
 
   @IsOptional()
   @IsArray()

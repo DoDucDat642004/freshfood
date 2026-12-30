@@ -1,6 +1,6 @@
 "use client";
+import { Product } from "@/services/product.service";
 
-// 1. IMPORTS
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -20,13 +20,11 @@ import { userService } from "@/services/user.service";
 // Components
 import Pagination from "@/app/components/pagination";
 
-// 2. CONFIGURATIONS
 const ITEMS_PER_PAGE = 8; // Số lượng sản phẩm yêu thích trên mỗi trang
 
-// 3. MAIN COMPONENT
 
 export default function WishlistPage() {
-  const [localWishlist, setLocalWishlist] = useState<any[]>([]);
+  const [localWishlist, setLocalWishlist] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
   // State phân trang
@@ -40,11 +38,14 @@ export default function WishlistPage() {
     setLoading(true);
     try {
       // Gọi API lấy danh sách phân trang (Server-side pagination)
-      const res: any = await userService.getWishlist(page, ITEMS_PER_PAGE);
+      const res = await userService.getWishlist(page, ITEMS_PER_PAGE);
 
-      if (res && res.data) {
+      if (Array.isArray(res)) {
+        setLocalWishlist(res);
+        setTotalPages(1);
+      } else if (res && Array.isArray(res.data)) {
         setLocalWishlist(res.data);
-        setTotalPages(res.lastPage || 1);
+        setTotalPages(res.lastPage ?? 1);
       } else {
         setLocalWishlist([]);
       }
@@ -62,15 +63,12 @@ export default function WishlistPage() {
   }, [page]);
 
   // Xử lý xóa sản phẩm khỏi Wishlist
-  const handleRemove = async (product: any) => {
-    // 1. Gọi Context để update Global state (Header heart count, cache...)
+  const handleRemove = async (product: Product) => {
     await contextToggle(product);
 
-    // 2. Nếu danh sách hiện tại chỉ còn 1 item và đang ở trang > 1, lùi về trang trước
     if (localWishlist.length === 1 && page > 1) {
       setPage((prev) => prev - 1);
     } else {
-      // 3. Reload lại dữ liệu trang hiện tại
       fetchWishlist();
     }
   };
@@ -90,7 +88,7 @@ export default function WishlistPage() {
               Danh sách yêu thích trống
             </h2>
             <p className="text-gray-500 mb-8 text-center max-w-md">
-              Có vẻ như bạn chưa "thả tim" món nào cả. Hãy dạo một vòng và lưu
+              Có vẻ như bạn chưa &quot;thả tim&quot; món nào cả. Hãy dạo một vòng và lưu
               lại những món ngon nhé!
             </p>
 
@@ -177,7 +175,7 @@ export default function WishlistPage() {
                         <p className="text-lg font-bold text-red-600">
                           {p.price.toLocaleString()}đ
                         </p>
-                        {p.rating > 0 && (
+                        {(p.rating ?? 0) > 0 && (
                           <div className="text-xs font-bold flex items-center gap-1 text-slate-500 bg-gray-100 px-2 py-1 rounded">
                             ⭐ {p.rating}
                           </div>

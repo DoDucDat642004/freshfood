@@ -18,7 +18,7 @@ export default function AdminSearch({
 }: AdminSearchProps) {
   const [keyword, setKeyword] = useState(""); // Giá trị thực của ô input
   const [debouncedKeyword, setDebouncedKeyword] = useState(""); // Giá trị sau khi đã debounce (dùng để search)
-  const [isTyping, setIsTyping] = useState(false); // Trạng thái đang gõ (để hiện loading)
+  const isTyping = keyword !== debouncedKeyword;
   const [isRefreshing, setIsRefreshing] = useState(false); // Trạng thái đang làm mới (để quay icon)
 
   const isFirstRun = useRef(true); // Check lần render đầu tiên
@@ -27,17 +27,12 @@ export default function AdminSearch({
   // Effect : Xử lý Debounce (Trì hoãn việc update từ khóa tìm kiếm)
   // Giúp tránh gọi API liên tục mỗi khi gõ 1 ký tự
   useEffect(() => {
-    if (keyword !== debouncedKeyword) {
-      setIsTyping(true); // Bắt đầu gõ -> hiện loading
-    }
-
     const timer = setTimeout(() => {
       setDebouncedKeyword(keyword);
-      setIsTyping(false); // Dừng gõ sau 500ms -> tắt loading
     }, 500);
 
-    return () => clearTimeout(timer); // Clear timeout nếu user gõ tiếp trước 500ms
-  }, [keyword, debouncedKeyword]);
+    return () => clearTimeout(timer);
+  }, [keyword]);
 
   useEffect(() => {
     // Bỏ qua lần chạy đầu tiên khi component vừa mount (tránh gọi search rỗng không cần thiết)

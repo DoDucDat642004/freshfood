@@ -11,14 +11,14 @@ export class Contact {
    * Tên người liên hệ.
    */
   @Prop({ required: true, trim: true })
-  name: string;
+  name!: string;
 
   /**
    * Email người liên hệ.
    * Index: true -> Giúp Admin tìm lịch sử gửi tin của 1 email cụ thể nhanh.
    */
   @Prop({ required: true, trim: true, index: true })
-  email: string;
+  email!: string;
 
   /**
    * ID khách hàng (nếu họ đã đăng nhập).
@@ -31,13 +31,13 @@ export class Contact {
    * Tiêu đề liên hệ.
    */
   @Prop({ required: true })
-  subject: string;
+  subject!: string;
 
   /**
    * Nội dung tin nhắn.
    */
   @Prop({ required: true })
-  message: string;
+  message!: string;
 
   /**
    * Trạng thái xử lý.
@@ -51,7 +51,7 @@ export class Contact {
     default: ContactStatus.PENDING,
     index: true,
   })
-  status: string;
+  status!: string;
 
   /**
    * Người trả lời (Admin/Staff).

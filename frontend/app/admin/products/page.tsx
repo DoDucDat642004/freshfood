@@ -1,17 +1,15 @@
 "use client";
+import { getRefId, getRefName, PopulatedRef } from "@/lib/type-utils";
 
 import React, { useState, useEffect } from "react";
-// 1. Icons & UI Libs
 import { Plus, Edit, Trash2, Loader2, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 
-// 2. Services
 import { productService, Product } from "@/services/product.service";
 import { Supplier, supplierService } from "@/services/supplier.service";
 import { Category, categoryService } from "@/services/category.service";
 import { uploadService } from "@/services/user.service";
 
-// 3. Components
 import AdminSearch from "../../components/admin/search";
 import Pagination from "../../components/pagination";
 import ProductForm from "./product-form/ProductForm";
@@ -39,20 +37,17 @@ const INITIAL_PRODUCT: Omit<Product, "_id"> = {
 
 export default function AdminProductsPage() {
 
-  // 1. Data State
   const [products, setProducts] = useState<Product[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // 2. Form & UI State
   const [showForm, setShowForm] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState<Omit<Product, "_id">>(INITIAL_PRODUCT);
   const [editId, setEditId] = useState<string | null>(null);
   const [tempImageUrl, setTempImageUrl] = useState("");
 
-  // 3. Pagination & Search State
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
@@ -98,7 +93,6 @@ export default function AdminProductsPage() {
     fetchProducts();
   }, [page, searchQuery]);
 
-  // 1. Upload & Images
   const handleFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
     field: "thumbnail" | "images"
@@ -126,7 +120,6 @@ export default function AdminProductsPage() {
     setTempImageUrl("");
   };
 
-  // 2. Nutrition Logic
   const addNutritionRow = () => {
     setFormData({
       ...formData,
@@ -148,7 +141,6 @@ export default function AdminProductsPage() {
     setFormData({ ...formData, nutrition: newNutrition });
   };
 
-  // 3. Submit
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -163,11 +155,11 @@ export default function AdminProductsPage() {
         ...formData,
         category:
           typeof formData.category === "object" && formData.category
-            ? (formData.category as any)._id
+            ? getRefId(formData.category as PopulatedRef)
             : formData.category,
         supplier:
           typeof formData.supplier === "object" && formData.supplier
-            ? (formData.supplier as any)._id
+            ? getRefId(formData.supplier as PopulatedRef)
             : formData.supplier || undefined,
         nutrition: formData.nutrition?.filter((n) => n.label && n.value),
       };
@@ -186,7 +178,6 @@ export default function AdminProductsPage() {
     }
   };
 
-  // 4. Delete
   const handleDelete = async (id: string) => {
     if (confirm("Bạn có chắc muốn xóa sản phẩm này không?")) {
       try {
@@ -199,17 +190,16 @@ export default function AdminProductsPage() {
     }
   };
 
-  // 5. Form Control
   const handleEdit = (product: Product) => {
     setIsEditing(true);
     setEditId(product._id || null);
     const categoryId =
       product.category && typeof product.category === "object"
-        ? (product.category as any)._id
+        ? getRefId(product.category as PopulatedRef)
         : product.category;
     const supplierId =
       product.supplier && typeof product.supplier === "object"
-        ? (product.supplier as any)._id
+        ? getRefId(product.supplier as PopulatedRef)
         : product.supplier;
 
     setFormData({
@@ -350,7 +340,7 @@ export default function AdminProductsPage() {
                       <div className="text-[10px] text-gray-400 mt-1">
                         NCC:{" "}
                         {typeof product.supplier === "object"
-                          ? (product.supplier as any)?.name
+                          ? getRefName(product.supplier as PopulatedRef)
                           : "---"}
                       </div>
                     </td>
@@ -391,7 +381,7 @@ export default function AdminProductsPage() {
                     <td className="px-4 py-3 align-middle">
                       <span className="text-xs font-medium text-slate-600 bg-gray-100 px-2 py-1 rounded-full">
                         {typeof product.category === "object"
-                          ? (product.category as any).name
+                          ? getRefName(product.category as PopulatedRef)
                           : "---"}
                       </span>
                     </td>

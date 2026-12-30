@@ -125,11 +125,9 @@ export const productService = {
   /**
    * Cập nhật sản phẩm
    */
-  update: async (id: string, data: any) => {
-    // 1. Tách các trường hệ thống ra khỏi dữ liệu update
+  update: async (id: string, data: Partial<Product> & Record<string, unknown>) => {
     const { _id, __v, createdAt, updatedAt, slug, ...updateData } = data;
 
-    // 2. Làm sạch dữ liệu Nutrition (Lọc bỏ các dòng rỗng label hoặc value)
     if (updateData.nutrition && Array.isArray(updateData.nutrition)) {
       updateData.nutrition = updateData.nutrition.filter(
         (n: Nutrition) => n.label?.trim() && n.value?.trim()

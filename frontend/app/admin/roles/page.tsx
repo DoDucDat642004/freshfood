@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-// 1. Icons & UI Libs
 import {
   Edit,
   Trash2,
@@ -19,10 +18,9 @@ import {
   Key,
 } from "lucide-react";
 
-// 2. Services
 import { roleService, Role, Permission } from "@/services/role.service";
 
-const RESOURCE_ICONS: Record<string, any> = {
+const RESOURCE_ICONS: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
   products: Package,
   users: Users,
   orders: FileText,
@@ -33,18 +31,15 @@ const RESOURCE_ICONS: Record<string, any> = {
 
 export default function AdminRolesPage() {
 
-  // 1. Data State
   const [roles, setRoles] = useState<Role[]>([]);
   const [RESOURCES, setRESOURCES] = useState<string[]>([]);
   const [ACTIONS, setACTIONS] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // 2. Form & UI State
   const [showForm, setShowForm] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
 
-  // 3. Input State
   const [roleName, setRoleName] = useState("");
   const [permissions, setPermissions] = useState<Permission[]>([]);
 
@@ -90,7 +85,7 @@ export default function AdminRolesPage() {
 
   // Xử lý khi tick/untick checkbox
   const handleCheck = (resource: string, action: string, checked: boolean) => {
-    let newPerms = [...permissions];
+    const newPerms = [...permissions];
     const existingIndex = newPerms.findIndex((p) => p.resource === resource);
 
     if (existingIndex > -1) {

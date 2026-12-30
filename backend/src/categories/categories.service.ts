@@ -1,3 +1,4 @@
+import type { QueryFilter } from 'mongoose';
 import { escapeRegex } from '../common/utils/regex.util';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -39,10 +40,8 @@ export class CategoriesService {
     // Tính số lượng bản ghi cần bỏ qua (cho phân trang)
     const skip = (page - 1) * limit;
 
-    // 1. Tạo bộ lọc cơ bản: Chỉ lấy những cái CHƯA bị xóa mềm
-    const filter: any = { isDeleted: false };
+    const filter: QueryFilter<CategoryDocument> = { isDeleted: false };
 
-    // 2. Logic tìm kiếm (Search)
     if (keyword && keyword.trim() !== '') {
       // Tạo Regex không phân biệt hoa thường ('i')
       const regex = new RegExp(escapeRegex(keyword.trim()), 'i');
@@ -51,7 +50,6 @@ export class CategoriesService {
       filter.$or = [{ name: regex }, { slug: regex }, { description: regex }];
     }
 
-    // 3. Tối ưu hiệu năng: Chạy song song 2 câu lệnh (Lấy data và Đếm tổng)
     // Thay vì await từng cái, ta dùng Promise.all để giảm thời gian chờ
     const [data, total] = await Promise.all([
       this.catModel
@@ -63,7 +61,6 @@ export class CategoriesService {
       this.catModel.countDocuments(filter), // Đếm tổng số lượng thỏa mãn filter
     ]);
 
-    // 4. Trả về cấu trúc chuẩn cho Frontend (dùng cho component Pagination)
     return {
       data, // Danh sách category
       total, // Tổng số bản ghi tìm thấy

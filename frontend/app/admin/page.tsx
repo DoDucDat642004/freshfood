@@ -1,7 +1,7 @@
 "use client";
+import { Order } from "@/services/order.service";
 
 import { useEffect, useState } from "react";
-// 1. Icons & UI Libs
 import {
   DollarSign,
   ShoppingBag,
@@ -21,7 +21,6 @@ import {
   Line,
 } from "recharts";
 
-// 2. Services
 import { statisticsService } from "@/services/statistics.service";
 
 const formatCurrency = (value: number) =>
@@ -38,7 +37,44 @@ const formatDate = (dateString: string) =>
     year: "numeric",
   });
 
-const StatCard = ({ title, value, icon: Icon, color, subtext }: any) => (
+interface TopSellingProduct {
+  _id: string;
+  name: string;
+  thumbnail?: string;
+  price?: number;
+  sold?: number;
+  totalSold?: number;
+  revenue?: number;
+}
+
+interface DashboardStatsData {
+  summary: {
+    revenue: number;
+    orders: number;
+    users: number;
+    lowStock: number;
+    [key: string]: number;
+  };
+  charts: {
+    revenue: Array<{ _id: string; total?: number; revenue?: number; count?: number }>;
+  };
+  topProducts: TopSellingProduct[];
+  recentOrders: Order[];
+}
+
+const StatCard = ({
+  title,
+  value,
+  icon: Icon,
+  color,
+  subtext,
+}: {
+  title: string;
+  value: React.ReactNode;
+  icon: React.ComponentType<{ size?: number }>;
+  color: string;
+  subtext?: React.ReactNode;
+}) => (
   <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4 transition-all duration-300 hover:shadow-md hover:-translate-y-1">
     <div
       className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 ${color}`}
@@ -54,7 +90,7 @@ const StatCard = ({ title, value, icon: Icon, color, subtext }: any) => (
 );
 
 export default function AdminDashboard() {
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<DashboardStatsData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -198,7 +234,7 @@ export default function AdminDashboard() {
             Top Bán Chạy
           </h3>
           <div className="space-y-5 flex-1 overflow-y-auto custom-scrollbar pr-2">
-            {topProducts.map((p: any, i: number) => (
+            {topProducts.map((p: TopSellingProduct, i: number) => (
               <div key={p._id} className="flex items-center gap-4 group">
                 <div
                   className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
@@ -250,7 +286,7 @@ export default function AdminDashboard() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              {recentOrders.map((order: any) => (
+              {recentOrders.map((order: Order) => (
                 <tr
                   key={order._id}
                   className="hover:bg-slate-50 transition-colors"
@@ -282,7 +318,7 @@ export default function AdminDashboard() {
                     </span>
                   </td>
                   <td className="px-6 py-4 text-gray-500 text-xs flex items-center gap-2">
-                    <Calendar size={14} /> {formatDate(order.createdAt)}
+                    <Calendar size={14} /> {formatDate(order.createdAt || "")}
                   </td>
                 </tr>
               ))}

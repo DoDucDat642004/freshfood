@@ -1,3 +1,4 @@
+import type { QueryFilter } from 'mongoose';
 import { escapeRegex } from '../common/utils/regex.util';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -29,11 +30,9 @@ export class AuditLogsService {
     fromDate?: string,
     toDate?: string,
   ) {
-    // 1. Tính toán phân trang
     const skip = (page - 1) * limit;
 
-    // 2. Khởi tạo bộ lọc cơ bản
-    const filter: any = {};
+    const filter: QueryFilter<AuditLogDocument> = {};
 
     if (fromDate || toDate) {
       filter.createdAt = {};
@@ -52,7 +51,7 @@ export class AuditLogsService {
     if (keyword && keyword.trim()) {
       const regex = new RegExp(escapeRegex(keyword.trim()), 'i');
 
-      const orConditions: any[] = [
+      const orConditions: QueryFilter<AuditLogDocument>[] = [
         { resource: regex }, // Tìm theo tên Resource (Product, User...)
         { ip: regex }, // Tìm theo IP
         { action: regex },
@@ -76,7 +75,6 @@ export class AuditLogsService {
       }
     }
 
-    // 3. Thực hiện Query song song (Lấy data & Đếm tổng) để tối ưu hiệu năng
     const [data, total] = await Promise.all([
       this.logModel
         .find(filter)
@@ -89,7 +87,6 @@ export class AuditLogsService {
       this.logModel.countDocuments(filter),
     ]);
 
-    // 4. Trả về kết quả
     return {
       data,
       total,

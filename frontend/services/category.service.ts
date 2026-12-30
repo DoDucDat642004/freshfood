@@ -50,11 +50,9 @@ export const categoryService = {
   /**
    * Cập nhật thông tin danh mục
    */
-  update: async (id: string, data: any) => {
-    // 1. Loại bỏ các trường hệ thống để tránh lỗi 400
+  update: async (id: string, data: Partial<Category> & Record<string, unknown>) => {
     const { _id, isDeleted, createdAt, updatedAt, __v, ...safeData } = data;
 
-    // 2. Gửi dữ liệu sạch lên server
     const res = await api.put(`/categories/${id}`, safeData);
     return res.data;
   },

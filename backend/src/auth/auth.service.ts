@@ -33,12 +33,13 @@ export class AuthService {
     private usersService: UsersService,
   ) {}
 
-  private async resolveRoleName(user: any, fallback = 'Customer'): Promise<string> {
-    if (user?.roleId && typeof user.roleId === 'object' && user.roleId.name) {
-      return user.roleId.name;
+  private async resolveRoleName(user: { roleId?: unknown } | null | undefined, fallback = 'Customer'): Promise<string> {
+    if (user?.roleId && typeof user.roleId === 'object' && 'name' in user.roleId && typeof (user.roleId as { name?: unknown }).name === 'string') {
+      return (user.roleId as { name: string }).name;
     }
     if (user?.roleId && typeof this.rolesService?.getRoleById === 'function') {
-      const role = await this.rolesService.getRoleById(user.roleId);
+      const roleIdStr = typeof user.roleId === 'string' ? user.roleId : String(user.roleId);
+      const role = await this.rolesService.getRoleById(roleIdStr);
       if (role?.name) return role.name;
     }
     return fallback;
@@ -267,7 +268,7 @@ export class AuthService {
         name: name?.trim() || normalizedEmail.split('@')[0],
         avatar: picture,
         googleId,
-        roleId: customerRole?._id,
+        roleId: customerRole?._id ? customerRole._id.toString() : undefined,
         authType: 'google',
         password: '',
         isActive: true,

@@ -39,9 +39,11 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
 
       try {
         // Gọi API lấy danh sách
-        const res: any = await userService.getWishlist(1, 10000);
+        const res = await userService.getWishlist(1, 10000);
 
-        if (res && Array.isArray(res.data)) {
+        if (Array.isArray(res)) {
+          setWishlist(res);
+        } else if (res && Array.isArray(res.data)) {
           setWishlist(res.data);
         }
       } catch (error) {
@@ -58,7 +60,6 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
   const toggleWishlist = async (product: Product) => {
     const token = localStorage.getItem("accessToken");
 
-    // 1. Validate đăng nhập
     if (!token) {
       toast.error("Vui lòng đăng nhập", {
         description: "Bạn cần đăng nhập để lưu sản phẩm yêu thích.",
@@ -66,12 +67,10 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // 2. Lưu lại state cũ
     const previousWishlist = [...wishlist];
 
     const exists = wishlist.some((p) => p._id === product._id);
 
-    // 3. Optimistic Update: Cập nhật giao diện (Không chờ API)
     if (exists) {
       // Nếu đã có -> Xóa khỏi list
       setWishlist((prev) => prev.filter((p) => p._id !== product._id));
@@ -88,14 +87,12 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
       });
     }
 
-    // 4. Gọi API
     try {
       if (!product._id) throw new Error("Product ID missing");
       await userService.toggleWishlist(product._id);
     } catch (error) {
       console.error("Lỗi đồng bộ Wishlist:", error);
 
-      // 5. Rollback: Nếu API lỗi, hoàn tác lại state cũ
       setWishlist(previousWishlist);
       toast.error("Lỗi kết nối, vui lòng thử lại.");
     }

@@ -41,11 +41,14 @@ export default function AdminCategoriesPage() {
   const loadData = async () => {
     try {
       // Gọi API lấy danh sách danh mục
-      const res: any = await categoryService.getAllAdmin(page, 12, searchQuery);
+      const res: { data?: Category[]; lastPage?: number; total?: number } | Category[] = await categoryService.getAllAdmin(page, 12, searchQuery);
 
-      if (res && Array.isArray(res.data)) {
+      if (Array.isArray(res)) {
+        setCategories(res);
+        setTotalPages(1);
+      } else if (res && Array.isArray(res.data)) {
         setCategories(res.data);
-        setTotalPages(res.lastPage);
+        setTotalPages(res.lastPage ?? 1);
       } else {
         setCategories([]);
       }
@@ -57,13 +60,32 @@ export default function AdminCategoriesPage() {
 
   // Reload khi page hoặc searchQuery thay đổi
   useEffect(() => {
-    loadData();
+    let active = true;
+    categoryService
+      .getAllAdmin(page, 12, searchQuery)
+      .then((res: { data?: Category[]; lastPage?: number } | Category[]) => {
+        if (!active) return;
+        if (Array.isArray(res)) {
+          setCategories(res);
+          setTotalPages(1);
+        } else if (res && Array.isArray(res.data)) {
+          setCategories(res.data);
+          setTotalPages(res.lastPage ?? 1);
+        } else {
+          setCategories([]);
+        }
+      })
+      .catch(() => {
+        if (active) toast.error("Không thể tải danh sách danh mục");
+      });
+    return () => {
+      active = false;
+    };
   }, [page, searchQuery]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); // Ngăn reload trang
     try {
-      // 1. Auto generate slug nếu rỗng
       const payload = { ...formData };
       if (!payload.slug) {
         payload.slug = payload.name
@@ -72,7 +94,6 @@ export default function AdminCategoriesPage() {
           .replace(/[^\w-]+/g, "");
       }
 
-      // 2. Gọi API tương ứng
       if (isEditing) {
         await categoryService.update(formData._id, payload);
         toast.success("Cập nhật danh mục thành công!");
@@ -82,7 +103,6 @@ export default function AdminCategoriesPage() {
         toast.success("Tạo danh mục mới thành công!");
       }
 
-      // 3. Reset form & Reload data
       setShowForm(false);
       loadData();
     } catch (error) {
@@ -102,7 +122,7 @@ export default function AdminCategoriesPage() {
     }
   };
 
-  const updateActive = async (cat: any) => {
+  const updateActive = async (cat: Category) => {
     const newStatus = !cat.isActive;
     try {
       await categoryService.updateActive(cat._id, newStatus);

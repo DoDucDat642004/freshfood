@@ -132,12 +132,10 @@ export default function AdminLayout({
   const pathname = usePathname(); // Lấy đường dẫn hiện tại để highlight menu
 
   const handleLogout = () => {
-    // 1. Xóa dữ liệu local
     localStorage.clear();
     Cookies.remove("token");
     Cookies.remove("role");
 
-    // 2. Điều hướng về trang login (window.location force reload xóa state sạch sẽ)
     window.location.href = "/login";
   };
 

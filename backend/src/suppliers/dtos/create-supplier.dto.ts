@@ -12,7 +12,7 @@ export class CreateSupplierDto {
    */
   @IsNotEmpty({ message: 'Tên nhà cung cấp không được để trống' })
   @IsString()
-  name: string;
+  name!: string;
 
   /**
    * Người liên hệ đại diện (Tùy chọn)
@@ -28,7 +28,7 @@ export class CreateSupplierDto {
    */
   @IsNotEmpty({ message: 'Số điện thoại không được để trống' })
   @IsString()
-  phone: string;
+  phone!: string;
 
   /**
    * Email (Tùy chọn)

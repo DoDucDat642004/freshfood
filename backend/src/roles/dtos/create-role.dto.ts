@@ -19,19 +19,17 @@ import { Resource } from '../enums/resource.enum';
 export class Permission {
   // Kiểm tra resource có nằm trong danh sách Resource hợp lệ không
   @IsEnum(Resource, { message: 'Resource không hợp lệ' })
-  resource: Resource;
+  resource!: Resource;
 
-  // 1. IsEnum(..., { each: true }): Kiểm tra TỪNG phần tử trong mảng phải là Action hợp lệ
-  // 2. ArrayUnique: Đảm bảo không có action trùng lặp (VD: không được ['READ', 'READ'])
   @IsEnum(Action, { each: true, message: 'Action không hợp lệ' })
   @ArrayUnique({ message: 'Action không được trùng lặp' })
-  actions: Action[];
+  actions!: Action[];
 }
 
 export class CreateRoleDto {
   @IsString()
   @IsNotEmpty({ message: 'Tên Role không được để trống' })
-  name: string; // VD: "Admin", "Staff", "Customer"
+  name!: string; // VD: "Admin", "Staff", "Customer"
 
   /**
    * --- VALIDATE MẢNG OBJECT (QUAN TRỌNG) ---
@@ -42,7 +40,7 @@ export class CreateRoleDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => Permission)
-  permissions: Permission[];
+  permissions!: Permission[];
 
   @IsBoolean()
   @IsOptional()

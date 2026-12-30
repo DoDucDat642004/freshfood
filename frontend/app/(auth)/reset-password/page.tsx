@@ -1,4 +1,5 @@
 "use client";
+import { getApiErrorMessage } from "@/lib/type-utils";
 
 import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -49,10 +50,10 @@ function ResetPasswordPageContent() {
         duration: 3000,
       });
       router.push("/login");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(error);
       const message =
-        error.response?.data?.message || "Token không hợp lệ hoặc đã hết hạn";
+        getApiErrorMessage(error, "Token không hợp lệ hoặc đã hết hạn");
       toast.error(message, { description: "Vui lòng thử lại sau." });
     } finally {
       setIsLoading(false);

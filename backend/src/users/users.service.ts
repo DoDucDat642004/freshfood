@@ -1,3 +1,5 @@
+import type { QueryFilter } from 'mongoose';
+import { RequestActor } from 'src/common/interfaces/request-actor.interface';
 import { escapeRegex } from '../common/utils/regex.util';
 import {
   BadRequestException,
@@ -57,10 +59,9 @@ export class UsersService {
    * Logic: Nếu không gửi roleId, tự động gán role 'Customer'.
    * Nếu role 'Customer' chưa tồn tại trong DB, tự tạo mới.
    */
-  async createCustomer(userData: any) {
-    let roleId = userData.roleId;
+  async createCustomer(userData: Record<string, unknown> & { email: string; name: string; password?: string; roleId?: string | Types.ObjectId; googleId?: string; avatar?: string; authType?: string }) {
+    let roleId: string | Types.ObjectId | undefined = userData.roleId;
 
-    // 1. Xử lý Role mặc định
     if (!roleId) {
       const defaultRole = await this.rolesService.getRoleByName('Customer');
       if (!defaultRole) {
@@ -75,7 +76,6 @@ export class UsersService {
       }
     }
 
-    // 3. Tạo User mới
     const newUser = new this.userModel({
       ...userData,
       roleId: roleId, // Liên kết với bảng Role
@@ -100,7 +100,7 @@ export class UsersService {
    * Đổi Role cho User
    * - Dùng khi thăng chức nhân viên hoặc phân quyền admin
    */
-  async updateRole(userId: string, roleId: string, actor: any) {
+  async updateRole(userId: string, roleId: string, _actor?: RequestActor) {
     const oldRole = await this.userModel.findById(userId).select('-password').lean();
     const newRole = await this.userModel
       .findByIdAndUpdate(userId, { roleId }, { new: true })
@@ -116,7 +116,7 @@ export class UsersService {
    * Khóa/Mở khóa tài khoản (Active/Inactive)
    * Trả về { oldData, newData } để Audit Log ghi nhận sự thay đổi
    */
-  async updateStatus(userId: string, isActive: boolean, actor: any) {
+  async updateStatus(userId: string, isActive: boolean, _actor?: RequestActor) {
     const oldData = await this.userModel.findById(userId).lean();
     const newData = await this.userModel.findByIdAndUpdate(
       userId,
@@ -139,16 +139,14 @@ export class UsersService {
     limit: number = 10,
     keyword?: string,
   ) {
-    // 1. Tìm ID của role Customer
     const customerRole = await this.rolesService.getRoleByName('Customer');
     if (!customerRole) return { data: [], total: 0, page, lastPage: 0 };
 
-    const filter: any = {
+    const filter: QueryFilter<UserDocument> = {
       isDeleted: false,
       roleId: customerRole._id, // Chỉ lấy customer
     };
 
-    // 2. Logic tìm kiếm (Search)
     if (keyword && keyword.trim()) {
       const regex = new RegExp(escapeRegex(keyword.trim()), 'i');
       filter.$or = [{ name: regex }, { email: regex }, { phone: regex }];
@@ -159,7 +157,6 @@ export class UsersService {
 
     const skip = (page - 1) * limit;
 
-    // 3. Query song song
     const [data, total] = await Promise.all([
       this.userModel
         .find(filter)
@@ -187,7 +184,7 @@ export class UsersService {
     const skip = (page - 1) * limit;
     const customerRole = await this.rolesService.getRoleByName('Customer');
 
-    const filter: any = {
+    const filter: QueryFilter<UserDocument> = {
       isDeleted: false,
     };
 
@@ -198,7 +195,7 @@ export class UsersService {
 
     if (keyword && keyword.trim().length > 0) {
       const regex = new RegExp(escapeRegex(keyword.trim()), 'i');
-      const orArray: any[] = [
+      const orArray: QueryFilter<UserDocument>[] = [
         { name: regex },
         { email: regex },
         { phone: regex },
@@ -231,16 +228,24 @@ export class UsersService {
   /**
    * Tạo Nhân viên mới (Admin Create Staff)
    */
-  async createStaff(userData: any, actor: any) {
+  async createStaff(
+    userData: Record<string, unknown> & {
+      password: string;
+      email: string;
+      name: string;
+      roleId?: string | Types.ObjectId;
+      department?: string | Types.ObjectId;
+    },
+    _actor?: RequestActor,
+  ) {
     const hashedPassword = await bcrypt.hash(userData.password, 10);
 
     const newStaff = this.userModel.create({
       ...userData,
       password: hashedPassword,
-      // Đảm bảo roleId và department là ObjectId hợp lệ
-      roleId: new Types.ObjectId(userData.roleId),
+      roleId: new Types.ObjectId(String(userData.roleId)),
       department: userData.department
-        ? new Types.ObjectId(userData.department)
+        ? new Types.ObjectId(String(userData.department))
         : undefined,
     });
     return newStaff;
@@ -255,7 +260,7 @@ export class UsersService {
 
     if (!user) throw new BadRequestException('User not found');
 
-    const role = user.roleId as any; // Cast type để lấy permissions
+    const role = typeof user.roleId === 'object' && user.roleId !== null && 'permissions' in user.roleId ? user.roleId : null; // Cast type để lấy permissions
     if (!role) throw new BadRequestException('Role not found for user');
 
     return role.permissions;
@@ -265,12 +270,10 @@ export class UsersService {
    * Cập nhật thông tin User (Profile Update)
    * Loại bỏ các trường nhạy cảm (password, roleId) khỏi data update để bảo mật
    */
-  async update(id: string, data: any, actor: any) {
-    // Destructuring để loại bỏ field không cho phép sửa trực tiếp
-    const { password, roleId, refreshToken, ...safeData } = data;
+  async update(id: string, data: Record<string, unknown>, _actor?: RequestActor) {
+    const { password: _password, roleId: _roleId, refreshToken: _refreshToken, ...safeData } = data;
 
-    // Nếu có department, chuyển sang ObjectId
-    if (safeData.department && isValidObjectId(safeData.department)) {
+    if (typeof safeData.department === 'string' && isValidObjectId(safeData.department)) {
       safeData.department = new Types.ObjectId(safeData.department);
     }
 
@@ -292,7 +295,7 @@ export class UsersService {
   /**
    * Xóa mềm (Soft Delete)
    */
-  async remove(id: string, actor: any) {
+  async remove(id: string, _actor?: RequestActor) {
     const user = await this.userModel.findByIdAndUpdate(id, {
       isDeleted: true,
     });

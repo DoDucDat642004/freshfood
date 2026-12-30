@@ -1,4 +1,5 @@
 "use client";
+import type { Coupon } from "@/services/coupon.service";
 
 import { useEffect, useState } from "react";
 import { couponService } from "@/services/coupon.service";
@@ -22,7 +23,7 @@ const formatDate = (dateString: string) => {
 };
 
 export default function CouponList() {
-  const [coupons, setCoupons] = useState<any[]>([]);
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [loading, setLoading] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 

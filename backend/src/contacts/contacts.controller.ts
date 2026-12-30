@@ -1,3 +1,4 @@
+import { getRequestUserId, type AuthenticatedRequest, type OptionalAuthenticatedRequest } from 'src/common/interfaces/request-actor.interface';
 import {
   Controller,
   Get,
@@ -31,10 +32,10 @@ export class ContactController {
   @Post()
   @UseGuards(AuthenticationGuard)
   @Audit(Resource.contacts, Action.create)
-  create(@Body() createContactDto: CreateContactDto, @Req() req: any) {
+  create(@Body() createContactDto: CreateContactDto, @Req() req: OptionalAuthenticatedRequest) {
     // req.user được AuthenticationGuard (nếu có) gán vào.
     // Nếu chưa login, userId có thể là null/undefined.
-    const userId = req.user ? req.user.userId : null;
+    const userId = req.user ? getRequestUserId(req) : null;
     return this.contactService.create(createContactDto, userId);
   }
 
@@ -66,9 +67,9 @@ export class ContactController {
   reply(
     @Param('id') id: string,
     @Body('content') content: string,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    // req.user.userId ở đây là ID của Admin đang thực hiện trả lời
-    return this.contactService.reply(id, content, req.user.userId);
+    // getRequestUserId(req) ở đây là ID của Admin đang thực hiện trả lời
+    return this.contactService.reply(id, content, getRequestUserId(req));
   }
 }

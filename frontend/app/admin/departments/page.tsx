@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { departmentService, Department } from "@/services/department.service";
+import { getRefName } from "@/lib/type-utils";
 import { userService, User } from "@/services/user.service";
 import {
   Plus,
@@ -371,9 +372,7 @@ export default function AdminDepartmentsPage() {
                       Trưởng phòng
                     </span>
                     <span className="text-sm font-bold text-slate-800 truncate block max-w-[150px]">
-                      {dep.manager && typeof dep.manager === "object"
-                        ? (dep.manager as any).name
-                        : "---"}
+                      {dep.manager && typeof dep.manager === "object" ? getRefName(dep.manager, "---") : "---"}
                     </span>
                   </div>
                 </div>

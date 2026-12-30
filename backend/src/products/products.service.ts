@@ -1,3 +1,5 @@
+import type { QueryFilter, SortOrder } from 'mongoose';
+import { RequestActor } from 'src/common/interfaces/request-actor.interface';
 import { escapeRegex } from '../common/utils/regex.util';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateProductDto } from './dtos/create-product.dto';
@@ -24,7 +26,7 @@ export class ProductsService {
    * Tạo sản phẩm mới
    * Đồng thời tạo log nhập kho (Inventory Log) khởi tạo
    */
-  async create(createProductDto: CreateProductDto, actor: any) {
+  async create(createProductDto: CreateProductDto, actor?: RequestActor) {
     const createProduct = await this.productModel.create(createProductDto);
 
     // Ghi log Inventory: Khởi tạo tồn kho = 0 (Hoặc số lượng nếu DTO có)
@@ -62,11 +64,9 @@ export class ProductsService {
     sort: string = 'newest',
     role: string = 'Customer',
   ) {
-    // 1. Tạo bộ lọc cơ bản (Chỉ lấy SP chưa xóa)
-    const filter: any = { isDeleted: false };
+    const filter: QueryFilter<ProductDocument> = { isDeleted: false };
     if (role === 'Customer') filter.isAvailable = true;
 
-    // 2. Logic tìm kiếm từ khóa (Keyword)
     if (keyword && keyword.trim() !== '') {
       const regex = new RegExp(escapeRegex(keyword.trim()), 'i'); // Regex không phân biệt hoa thường
       const isNumber = !isNaN(Number(keyword));
@@ -80,19 +80,16 @@ export class ProductsService {
       }
     }
 
-    // 3. Lọc theo khoảng giá (Min - Max)
     if (minPrice !== undefined || maxPrice !== undefined) {
       filter.price = {};
       if (minPrice !== undefined) filter.price.$gte = minPrice;
       if (maxPrice !== undefined) filter.price.$lte = maxPrice;
     }
 
-    // 4. Lọc theo đánh giá sao (Rating)
     if (minRating && minRating > 0) {
       filter.rating = { $gte: Number(minRating) };
     }
 
-    // 5. Lọc theo Danh mục (Category Name -> ID)
     if (category && category.trim() !== '' && category !== 'Tất cả') {
       // Tìm Category ID dựa trên tên (Regex cho phép tìm gần đúng)
       const foundCat = await this.categoryModel.findOne({
@@ -100,15 +97,14 @@ export class ProductsService {
       });
 
       if (foundCat) {
-        filter.category = foundCat._id; // Lọc theo ID tìm được
+        (filter as Record<string, unknown>).category = foundCat._id; // Lọc theo ID tìm được
       } else {
         // Nếu tên danh mục không tồn tại -> Trả về rỗng luôn
         return { data: [], total: 0, page, lastPage: 0 };
       }
     }
 
-    // 6. Xử lý Sắp xếp (Sort)
-    let sortOption: any = { createdAt: -1, _id: -1 }; // Mặc định: Mới nhất
+    let sortOption: Record<string, SortOrder> = { createdAt: -1, _id: -1 }; // Mặc định: Mới nhất
 
     switch (sort) {
       case 'price_asc':
@@ -127,7 +123,6 @@ export class ProductsService {
 
     const skip = (page - 1) * limit;
 
-    // 7. Chạy Query song song (Data + Count)
     const [data, total] = await Promise.all([
       this.productModel
         .find(filter)
@@ -181,8 +176,7 @@ export class ProductsService {
   async findOnSale(page: number, limit: number = 12) {
     const skip = (page - 1) * limit;
 
-    // 1. Tạo bộ lọc
-    const filter: any = {
+    const filter: QueryFilter<ProductDocument> = {
       isDeleted: false,
       isAvailable: true,
       originalPrice: { $gt: 0 }, // Giá gốc phải > 0
@@ -192,7 +186,6 @@ export class ProductsService {
       $expr: { $lt: ['$price', '$originalPrice'] },
     };
 
-    // 2. Lấy dữ liệu + Đếm tổng
     const [data, total] = await Promise.all([
       this.productModel
         .find(filter)
@@ -205,7 +198,6 @@ export class ProductsService {
       this.productModel.countDocuments(filter),
     ]);
 
-    // 3. Trả về kết quả
     return {
       data,
       total,
@@ -218,7 +210,7 @@ export class ProductsService {
    * Cập nhật sản phẩm
    * Trả về { oldData, newData } để Audit Log ghi lại sự thay đổi
    */
-  async update(id: string, updateProductDto: UpdateProductDto, actor: any) {
+  async update(id: string, updateProductDto: UpdateProductDto, _actor?: RequestActor) {
     const oldProduct = await this.productModel.findById(id).lean();
 
     const newProduct = await this.productModel.findByIdAndUpdate(

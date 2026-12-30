@@ -1,6 +1,7 @@
 "use client";
+import { Order, OrderAddress, OrderItem } from "@/services/order.service";
+import { getApiErrorStatus } from "@/lib/type-utils";
 
-// 1. IMPORTS
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,7 +24,6 @@ import {
 import { orderService } from "@/services/order.service";
 import RevealOnScroll from "@/app/components/ui/RevealOnScroll";
 
-// 2. HELPER FUNCTIONS & CONFIG
 
 /**
  * Lấy cấu hình hiển thị (Màu sắc, Icon, Label) dựa trên trạng thái đơn hàng
@@ -72,7 +72,7 @@ const getStatusConfig = (status: string) => {
 /**
  * Format địa chỉ từ Object/String sang chuỗi
  */
-const formatAddress = (addr: any) => {
+const formatAddress = (addr: OrderAddress | string | null | undefined) => {
   if (!addr) return "---";
   if (typeof addr === "string") return addr;
   // Lọc bỏ các giá trị null/undefined/rỗng và nối lại
@@ -81,11 +81,10 @@ const formatAddress = (addr: any) => {
     .join(", ");
 };
 
-// 3. MAIN COMPONENT
 
 export default function MyOrdersPage() {
   const router = useRouter();
-  const [orders, setOrders] = useState<any[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -95,11 +94,11 @@ export default function MyOrdersPage() {
         // Sắp xếp đơn mới nhất lên đầu
         const sortedData = Array.isArray(data) ? data.reverse() : [];
         setOrders(sortedData);
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error("Lỗi tải đơn hàng:", error);
 
         // Xử lý lỗi 401 (Unauthorized)
-        if (error.response?.status === 401) {
+        if (getApiErrorStatus(error) === 401) {
           toast.error("Phiên đăng nhập hết hạn", {
             description: "Vui lòng đăng nhập lại để xem đơn hàng.",
           });
@@ -205,7 +204,7 @@ export default function MyOrdersPage() {
                   {/* === CARD BODY: PRODUCT PREVIEW === */}
                   <div className="space-y-4 mb-6">
                     {/* Chỉ hiển thị tối đa 2 sản phẩm đầu tiên */}
-                    {order.items.slice(0, 2).map((item: any, idx: number) => (
+                    {order.items.slice(0, 2).map((item: OrderItem, idx: number) => (
                       <div key={idx} className="flex gap-4">
                         {/* Product Image */}
                         <div className="w-16 h-16 bg-gray-50 rounded-xl border border-gray-100 flex items-center justify-center text-2xl shrink-0 overflow-hidden">

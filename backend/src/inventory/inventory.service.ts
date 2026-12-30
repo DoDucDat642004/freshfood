@@ -1,3 +1,5 @@
+import type { QueryFilter } from 'mongoose';
+import { RequestActor } from 'src/common/interfaces/request-actor.interface';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Product, ProductDocument } from 'src/products/entities/product.entity';
 import { ClientSession, isValidObjectId, Model } from 'mongoose';
@@ -22,7 +24,7 @@ export class InventoryService {
     quantity: number,
     type: InventoryType,
     reason: string,
-    actor: any,
+    actor: RequestActor,
     orderId?: string,
     supplierId?: string,
     referenceCode?: string,
@@ -53,7 +55,7 @@ export class InventoryService {
       );
 
       if (!updatedProduct) {
-        const query: any = this.productModel.findById(productId);
+        const query = this.productModel.findById(productId);
         const existing =
           session && typeof query?.session === 'function'
             ? await query.session(session)
@@ -107,7 +109,7 @@ export class InventoryService {
       actor: {
         userId: actor?.userId || 'System',
         email: actor?.email || 'System',
-        role: actor?.role || 'System',
+        role: typeof actor?.role === 'object' ? actor.role?.name || 'System' : actor?.role || 'System',
       },
     };
 
@@ -122,11 +124,11 @@ export class InventoryService {
 
   async getAllHistory(page: number, limit: number, keyword: string) {
     const skip = (page - 1) * limit;
-    const filter: any = {};
+    const filter: QueryFilter<InventoryLogDocument> = {};
 
     if (keyword && keyword.trim() !== '') {
       const regex = new RegExp(escapeRegex(keyword.trim()), 'i');
-      const orConditions: any[] = [
+      const orConditions: QueryFilter<InventoryLogDocument>[] = [
         { referenceCode: { $regex: regex } },
         { reason: { $regex: regex } },
         { type: { $regex: regex } },

@@ -1,3 +1,4 @@
+import type { QueryFilter } from 'mongoose';
 import { escapeRegex } from '../common/utils/regex.util';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateBlogDto } from './dtos/create-blog.dto';
@@ -17,7 +18,7 @@ export class BlogsService {
   async create(createBlogDto: CreateBlogDto, userId: string) {
     return this.blogModel.create({
       ...createBlogDto,
-      author: userId as any, // Gắn ID tác giả vào bài viết
+      author: userId, // Gắn ID tác giả vào bài viết
     });
   }
 
@@ -26,16 +27,13 @@ export class BlogsService {
    * Chỉ lấy bài có isPublished: true và chưa bị xóa
    */
   async findPublished(page: number, limit: number) {
-    // 1. Xử lý phân trang
     const skip = (page - 1) * limit;
 
-    // 2. Điều kiện lọc: Đã xuất bản & Chưa xóa
     const filter = {
       isDeleted: false,
       isPublished: true,
     };
 
-    // 3. Chạy song song 2 câu lệnh để tối ưu tốc độ (Promise.all)
     const [data, total] = await Promise.all([
       this.blogModel
         .find(filter)
@@ -47,7 +45,6 @@ export class BlogsService {
       this.blogModel.countDocuments(filter), // Đếm tổng số bài viết thỏa điều kiện
     ]);
 
-    // 4. Trả về kết quả
     return {
       data,
       total,
@@ -61,13 +58,10 @@ export class BlogsService {
    * Bao gồm cả bài Nháp (Draft), hỗ trợ tìm kiếm
    */
   async findAll(page: number, limit: number, keyword: string) {
-    // 1. Xử lý phân trang
     const skip = (page - 1) * limit;
 
-    // 2. Tạo bộ lọc cơ bản
-    const filter: any = { isDeleted: false };
+    const filter: QueryFilter<BlogDocument> = { isDeleted: false };
 
-    // 3. Nếu có từ khóa -> Thêm điều kiện tìm kiếm ($or)
     if (keyword && keyword.trim()) {
       const regex = new RegExp(escapeRegex(keyword.trim()), 'i'); // 'i': Không phân biệt hoa thường
       filter.$or = [
@@ -79,7 +73,6 @@ export class BlogsService {
       ];
     }
 
-    // 4. Chạy Query song song
     const [data, total] = await Promise.all([
       this.blogModel
         .find(filter)

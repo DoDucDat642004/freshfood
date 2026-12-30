@@ -1,4 +1,5 @@
 "use client";
+import { getApiErrorMessage } from "@/lib/type-utils";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -31,11 +32,11 @@ export default function ForgotPasswordPage() {
       // Thành công -> Chuyển sang giao diện thông báo
       setIsSent(true);
       toast.success("Đã gửi email thành công!");
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Thất bại -> Hiển thị lỗi
       console.error(error);
       const message =
-        error.response?.data?.message || "Đã có lỗi xảy ra, vui lòng thử lại.";
+        getApiErrorMessage(error, "Đã có lỗi xảy ra, vui lòng thử lại.");
       toast.error(message);
     } finally {
       setIsLoading(false);

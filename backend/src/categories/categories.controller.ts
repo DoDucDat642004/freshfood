@@ -29,7 +29,6 @@ import { UpdateCategoryDto } from './dtos/update-category.dto';
 export class CategoriesController {
   constructor(private readonly categoriesService: CategoriesService) {}
 
-  // 1. PUBLIC ROUTES (AI CŨNG TRUY CẬP ĐƯỢC)
 
   /**
    * Lấy danh sách danh mục (Public)
@@ -40,7 +39,6 @@ export class CategoriesController {
     return this.categoriesService.findAll();
   }
 
-  // 2. ADMIN ROUTES (CẦN LOGIN & QUYỀN)
 
   /**
    * Lấy tất cả danh mục (Admin)

@@ -11,32 +11,32 @@ export class Review {
    * Người đánh giá.
    */
   @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
-  userId: User | string;
+  userId!: User | Types.ObjectId | string;
 
   /**
    * Sản phẩm được đánh giá.
    */
   @Prop({ type: Types.ObjectId, ref: 'Product', required: true })
-  productId: Product | string;
+  productId!: Product | Types.ObjectId | string;
 
   /**
    * Điểm số đánh giá.
    * Giới hạn từ 1 đến 5 sao.
    */
   @Prop({ required: true, min: 1, max: 5 })
-  rating: number;
+  rating!: number;
 
   /**
    * Nội dung bình luận.
    */
   @Prop({ required: true, trim: true })
-  comment: string;
+  comment!: string;
 
   /**
    * Danh sách ảnh đính kèm (URL ảnh).
    */
   @Prop({ type: [String], default: [] })
-  images: string[];
+  images!: string[];
 
   /**
    * Trạng thái ẩn.
@@ -44,7 +44,7 @@ export class Review {
    * false: Hiển thị bình thường.
    */
   @Prop({ default: false })
-  isHidden: boolean;
+  isHidden!: boolean;
 
   /**
    * --- TRẢ LỜI ĐÁNH GIÁ (ADMIN REPLY) ---
@@ -53,7 +53,7 @@ export class Review {
   replyComment?: string; // Nội dung Admin trả lời
 
   @Prop({ type: Types.ObjectId, ref: 'User' })
-  repliedBy?: User | string; // ID của nhân viên/admin trả lời
+  repliedBy?: User | Types.ObjectId | string; // ID của nhân viên/admin trả lời
 
   @Prop()
   repliedAt?: Date; // Thời gian trả lời
@@ -61,8 +61,6 @@ export class Review {
 
 export const ReviewSchema = SchemaFactory.createForClass(Review);
 
-// 1. Compound Index: Tìm review theo Sản phẩm + Sắp xếp mới nhất
 ReviewSchema.index({ productId: 1, createdAt: -1 });
 
-// 2. Compound Index: Đảm bảo 1 User chỉ đánh giá 1 Sản phẩm đúng 1 lần
 ReviewSchema.index({ userId: 1, productId: 1 }, { unique: true });

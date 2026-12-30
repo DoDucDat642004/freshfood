@@ -8,6 +8,7 @@ import { Calendar, User, ArrowRight, Loader2 } from "lucide-react";
 
 // Services & Types
 import { blogService, Blog } from "@/services/blog.service";
+import { PopulatedRef, getRefName } from "@/lib/type-utils";
 
 // Components
 import Pagination from "@/app/components/pagination";
@@ -50,10 +51,7 @@ export default function BlogPage() {
   };
 
   // Lấy tên tác giả
-  const getAuthorName = (author: any) => {
-    if (typeof author === "object" && author?.name) return author.name;
-    return "Admin";
-  };
+  const getAuthorName = (author: PopulatedRef) => getRefName(author, "Admin");
 
   if (loading) {
     return (

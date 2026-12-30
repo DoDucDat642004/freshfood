@@ -1,3 +1,4 @@
+import { getRequestActor, type AuthenticatedRequest, type OptionalAuthenticatedRequest } from 'src/common/interfaces/request-actor.interface';
 import {
   Controller,
   Get,
@@ -42,8 +43,8 @@ export class ProductsController {
   @UseGuards(AuthenticationGuard, AuthorizationGuard)
   @Permissions([{ resource: Resource.products, actions: [Action.create] }])
   @Audit(Resource.products, Action.create)
-  create(@Body() createProductDto: CreateProductDto, @Req() req) {
-    return this.productsService.create(createProductDto, req.user);
+  create(@Body() createProductDto: CreateProductDto, @Req() req: AuthenticatedRequest) {
+    return this.productsService.create(createProductDto, getRequestActor(req));
   }
 
   /**
@@ -64,14 +65,11 @@ export class ProductsController {
     @Query('minRating') minRating?: number,
     @Query('category') category: string = '',
     @Query('sort') sort: string = 'newest', // newest | price_asc | price_desc
-    @Req() req?: any,
+    @Req() req?: OptionalAuthenticatedRequest,
   ) {
-    // 1. Lấy role thô từ Request (có thể là String hoặc Object)
     const rawRole = req?.user?.role;
-    // 2. Chuẩn hóa về String 'Customer' / 'Admin'
-    const userRole = rawRole?.name ? rawRole.name : rawRole || 'Customer';
+    const userRole = typeof rawRole === 'object' && rawRole !== null ? rawRole.name || 'Customer' : rawRole || 'Customer';
 
-    // 3. Ép kiểu về số vì Query Params luôn là string
     return this.productsService.findAll(
       Number(page),
       Number(limit),
@@ -108,9 +106,9 @@ export class ProductsController {
   update(
     @Param('id') id: string,
     @Body() updateProductDto: UpdateProductDto,
-    @Req() req,
+    @Req() req: AuthenticatedRequest,
   ) {
-    return this.productsService.update(id, updateProductDto, req.user);
+    return this.productsService.update(id, updateProductDto, getRequestActor(req));
   }
 
   /**

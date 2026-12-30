@@ -55,7 +55,7 @@ export const supplierService = {
    */
   update: async (id: string, data: Partial<SupplierPayload>) => {
     // Đảm bảo không gửi _id lên body
-    const { ...safeData } = data as any;
+    const safeData: Record<string, unknown> = { ...data };
     delete safeData._id;
 
     const res = await api.put(`/suppliers/${id}`, safeData);

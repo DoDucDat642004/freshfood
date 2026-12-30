@@ -31,16 +31,16 @@ class NutritionDto {
 export class CreateProductDto {
   @IsNotEmpty({ message: 'Tên sản phẩm không được để trống' })
   @IsString()
-  name: string;
+  name!: string;
 
   @IsNotEmpty({ message: 'Giá sản phẩm không được để trống' })
   @IsNumber()
   @Min(0, { message: 'Giá không được âm' })
-  price: number;
+  price!: number;
 
   @IsNotEmpty({ message: 'Danh mục không được để trống' })
   @IsMongoId({ message: 'Category ID không hợp lệ' }) // Kiểm tra phải là ID chuẩn MongoDB
-  category: string;
+  category!: string;
 
   @IsOptional()
   @IsString()

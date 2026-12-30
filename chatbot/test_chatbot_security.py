@@ -23,6 +23,8 @@ def test_chatbot_avoids_pickle_and_wildcard_default_cors() -> None:
 
     assert "pickle" not in imported_modules
     assert "documents.json" in source
+    cache_dir = source_path.parent / "cache"
+    assert list(cache_dir.glob("*.pkl")) == []
     assert 'os.getenv("CORS_ALLOW_ORIGINS", "*")' not in source
 
 

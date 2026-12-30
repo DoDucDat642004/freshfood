@@ -13,7 +13,7 @@ export class CreateCategoryDto {
   @IsNotEmpty({ message: 'Tên danh mục không được để trống' })
   @IsString()
   @MaxLength(100, { message: 'Tên danh mục không được quá 100 ký tự' })
-  name: string;
+  name!: string;
 
   /**
    * Slug được backend tự generate từ name.

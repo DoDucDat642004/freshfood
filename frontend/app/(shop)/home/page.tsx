@@ -1,6 +1,6 @@
 "use client";
+import { getApiErrorStatus, getRefName } from "@/lib/type-utils";
 
-// 1. IMPORTS
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -18,18 +18,17 @@ import {
 // Services & Contexts
 import { useCart } from "@/contexts/CartContext";
 import { Product, productService } from "@/services/product.service";
-import { categoryService } from "@/services/category.service";
+import { categoryService, type Category } from "@/services/category.service";
 import { Blog, blogService } from "@/services/blog.service";
 import { userService } from "@/services/user.service";
 
 // Components
 import RevealOnScroll from "@/app/components/ui/RevealOnScroll";
 
-// 2. COMPONENT CHÍNH
 export default function HomePage() {
   // Data State
   const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [blogs, setBlogs] = useState<Blog[]>([]);
 
   // UI State
@@ -47,7 +46,6 @@ export default function HomePage() {
 
   const { addToCart } = useCart();
 
-  // 1. Fetch dữ liệu (Products, Categories, Blogs) & Scroll Listener
   useEffect(() => {
     // Xử lý scroll header
     const handleScroll = () => setIsScrolled(window.scrollY > 50);
@@ -74,15 +72,13 @@ export default function HomePage() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // 2. Check User Profile (Để ẩn hiện Newsletter)
   useEffect(() => {
     const fetchUser = async () => {
       try {
         const user = await userService.getProfile();
         if (user) setIsUser(true);
-      } catch (e: any) {
-        // User chưa login, bỏ qua
-        if (e.response.status === 401) {
+      } catch (e: unknown) {
+          if (getApiErrorStatus(e) === 401) {
           Cookies.remove("token");
           localStorage.removeItem("token");
           setIsUser(false);
@@ -92,7 +88,6 @@ export default function HomePage() {
     fetchUser();
   }, []);
 
-  // 1. Responsive Items Per Page
   useEffect(() => {
     const handleResize = () => {
       const width = window.innerWidth;
@@ -106,7 +101,6 @@ export default function HomePage() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // 2. Navigation Logic
   const totalSlide = Math.ceil(blogs.length / itemsPerPage);
 
   const nextSlide = () => {
@@ -119,14 +113,12 @@ export default function HomePage() {
     setCurrentBlogIndex((prev) => (prev - 1 < 0 ? totalSlide - 1 : prev - 1));
   };
 
-  // 3. Auto-play Logic
   useEffect(() => {
     if (totalSlide <= 1 || isPaused) return;
     const timer = setInterval(nextSlide, 5000);
     return () => clearInterval(timer);
   }, [totalSlide, isPaused]); // Reset timer khi totalSlide hoặc trạng thái pause thay đổi
 
-  // 4. Swipe Handlers (Vuốt trên mobile)
   const handleTouchStart = (e: React.TouchEvent) =>
     setTouchStart(e.targetTouches[0].clientX);
   const handleTouchMove = (e: React.TouchEvent) =>
@@ -152,7 +144,6 @@ export default function HomePage() {
     });
   };
 
-  // 3. RENDER UI
   return (
     <div className="min-h-screen bg-white text-slate-800 font-sans selection:bg-green-200 selection:text-green-900">
       {/* --- SECTION 1: HERO BANNER --- */}
@@ -392,7 +383,7 @@ export default function HomePage() {
                     <div className="flex items-center justify-between">
                       <p className="text-sm text-gray-400">
                         {typeof product.category === "object"
-                          ? (product.category as any).name
+                          ? getRefName(product.category)
                           : product.category}
                       </p>
                       <div className="flex items-center gap-1">

@@ -11,7 +11,7 @@ export class InventoryLog {
    * Index: true -> Giúp truy vấn "Xem lịch sử của sản phẩm A" nhanh.
    */
   @Prop({ type: Types.ObjectId, ref: 'Product', required: true, index: true })
-  productId: Types.ObjectId;
+  productId!: Types.ObjectId;
 
   /**
    * Mã đơn hàng (Nếu là SALE hoặc RETURN).
@@ -36,7 +36,7 @@ export class InventoryLog {
    * Loại hành động (Nhập, Xuất, Hủy...).
    */
   @Prop({ type: String, required: true, enum: InventoryType })
-  type: InventoryType;
+  type!: InventoryType;
 
   /**
    * Số lượng thay đổi.
@@ -44,20 +44,20 @@ export class InventoryLog {
    * - Âm (-): Bán, Hủy.
    */
   @Prop({ required: true })
-  change: number;
+  change!: number;
 
   /**
    * Tồn kho TẠI THỜI ĐIỂM ghi log (Snapshot).
    * Giúp vẽ biểu đồ lịch sử tồn kho mà không cần tính toán lại từ đầu.
    */
   @Prop({ required: true })
-  currentStock: number;
+  currentStock!: number;
 
   /**
    * Lý do/Ghi chú chi tiết.
    */
   @Prop()
-  reason: string;
+  reason!: string;
 
   /**
    * Người thực hiện (Snapshot).
@@ -71,7 +71,7 @@ export class InventoryLog {
       role: String,
     }),
   })
-  actor: {
+  actor!: {
     userId: string;
     email: string;
     role: string;

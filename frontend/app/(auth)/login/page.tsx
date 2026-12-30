@@ -1,4 +1,5 @@
 "use client";
+import { getApiErrorMessage } from "@/lib/type-utils";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -65,10 +66,10 @@ export default function LoginPage() {
       } else {
         router.push("/admin");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Login Error:", error);
       const msg =
-        error.response?.data?.message || "Đăng nhập thất bại, vui lòng thử lại";
+        getApiErrorMessage(error, "Đăng nhập thất bại, vui lòng thử lại");
       setErrorMessage(Array.isArray(msg) ? msg[0] : msg);
     } finally {
       setIsLoading(false);
@@ -76,7 +77,7 @@ export default function LoginPage() {
   };
 
   // Xử lý đăng nhập Google
-  const handleGoogleSuccess = async (credentialResponse: any) => {
+  const handleGoogleSuccess = async (credentialResponse: { credential?: string }) => {
     try {
       const { credential } = credentialResponse;
 

@@ -1,3 +1,4 @@
+import { isMongoDuplicateKeyError } from 'src/common/interfaces/request-actor.interface';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
@@ -38,8 +39,8 @@ export class WebhookService {
         transferType: payload.transferType,
         status: 'PAID',
       });
-    } catch (error: any) {
-      if (error?.code === 11000) {
+    } catch (error: unknown) {
+      if (isMongoDuplicateKeyError(error)) {
         this.logger.log(`Giao dịch ${payload.id} đã được xử lý đồng thời.`);
         return { success: true, message: 'Already processed' };
       }
@@ -64,7 +65,7 @@ export class WebhookService {
 
     const orderIdPart = match[1].toLowerCase();
     const receivedAmount = payload.transferAmount || 0;
-    let targetOrder: any = null;
+    let targetOrder: OrderDocument | null = null;
 
     if (orderIdPart.length === 24 && isValidObjectId(orderIdPart)) {
       targetOrder = await this.orderModel.findOne({
@@ -75,7 +76,7 @@ export class WebhookService {
       const pendingOrders = await this.orderModel
         .find({ status: 'PENDING' })
         .select('_id totalAmount status paymentStatus');
-      const matches = pendingOrders.filter((o: any) =>
+      const matches = pendingOrders.filter((o) =>
         o._id.toString().toLowerCase().endsWith(orderIdPart),
       );
       if (matches.length === 1) {

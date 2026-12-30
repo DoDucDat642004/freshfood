@@ -8,13 +8,11 @@ export function middleware(request: NextRequest) {
   const token = request.cookies.get("token")?.value;
   const role = request.cookies.get("role")?.value;
 
-  // 0. XỬ LÝ TRANG CHỦ (ROOT /)
   // Tự động chuyển người dùng từ domain.com/ sang domain.com/home
   if (pathname === "/") {
     return NextResponse.redirect(new URL("/home", request.url));
   }
 
-  // 1. ROUTE ADMIN (/admin/*)
   if (pathname.startsWith("/admin")) {
     // 1.1. Chưa đăng nhập (Không có token) -> Login
     if (!token) {
@@ -33,7 +31,6 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 2. XỬ LÝ TRANG AUTH (LOGIN / REGISTER)
   // Ngăn người dùng đã đăng nhập quay lại các trang này
   if (pathname.startsWith("/login") || pathname.startsWith("/register")) {
     if (token) {
@@ -47,7 +44,6 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  // 3. CÁC ROUTE CẦN BẢO VỆ CỦA KHÁCH HÀNG (VD: Giỏ hàng, Profile)
   // Nếu khách vãng lai (chưa login) -> login
   const protectedCustomerRoutes = ["/profile", "/checkout", "/order-history"];
   if (protectedCustomerRoutes.some((route) => pathname.startsWith(route))) {
@@ -58,7 +54,6 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  // 4. CHO PHÉP TẤT CẢ CÁC ROUTE CÒN LẠI (Home, Products...)
   return NextResponse.next();
 }
 

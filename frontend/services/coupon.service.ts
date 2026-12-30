@@ -63,9 +63,7 @@ export const couponService = {
    * ID của mã giảm giá
    * formData Dữ liệu cần sửa
    */
-  update: async (id: string, formData: any) => {
-    // 1. Tách _id ra khỏi payload để tránh lỗi backend (immutable field)
-    // 2. Các trường còn lại (safeData) sẽ được gửi đi
+  update: async (id: string, formData: Partial<Coupon> & Record<string, unknown>) => {
     const { _id, createdAt, updatedAt, ...safeData } = formData;
 
     const res = await api.put(`/coupons/${id}`, safeData);

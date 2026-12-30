@@ -27,7 +27,7 @@ const NAV_ITEMS = [
 export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [keyword, setKeyword] = useState("");
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<{ _id?: string; name?: string; email?: string; avatar?: string; role?: string | { name?: string }; roleId?: string | { name?: string } } | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false); // 2. State quản lý menu mobile
 
   const { totalItems } = useCart();

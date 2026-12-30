@@ -1,4 +1,5 @@
 "use client";
+import { Contact } from "@/services/contact.service";
 
 import { useState, useEffect } from "react";
 import { contactService } from "@/services/contact.service";
@@ -18,17 +19,17 @@ import AdminSearch from "@/app/components/admin/search";
 import Pagination from "@/app/components/pagination";
 
 export default function AdminContactsPage() {
-  const [contacts, setContacts] = useState<any[]>([]);
+  const [contacts, setContacts] = useState<Contact[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const [selectedContact, setSelectedContact] = useState<any>(null);
+  const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
   const [replyContent, setReplyContent] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [viewingContact, setViewingContact] = useState<any>(null);
+  const [viewingContact, setViewingContact] = useState<Contact | null>(null);
 
   const fetchContacts = async () => {
     setLoading(true);
@@ -51,6 +52,7 @@ export default function AdminContactsPage() {
 
   // Xử lý gửi phản hồi
   const handleReply = async () => {
+    if (!selectedContact) return;
     if (!replyContent.trim()) {
       return toast.warning("Vui lòng nhập nội dung trả lời");
     }
@@ -73,7 +75,7 @@ export default function AdminContactsPage() {
   };
 
   // Xem chi tiết phản hồi cũ
-  const handleViewReply = (contact: any) => {
+  const handleViewReply = (contact: Contact) => {
     setViewingContact(contact);
   };
 
@@ -243,7 +245,7 @@ export default function AdminContactsPage() {
                 Tin nhắn của khách:
               </span>
               <p className="text-sm text-gray-700 italic">
-                "{selectedContact.message}"
+                &quot;{selectedContact.message}&quot;
               </p>
             </div>
 
@@ -317,7 +319,7 @@ export default function AdminContactsPage() {
                   Câu hỏi của khách hàng
                 </span>
                 <p className="text-sm text-gray-700 italic leading-relaxed">
-                  "{viewingContact.message}"
+                  &quot;{viewingContact.message}&quot;
                 </p>
               </div>
 

@@ -16,22 +16,22 @@ import { Type } from 'class-transformer';
 class AddressDto {
   @IsNotEmpty({ message: 'Tên gợi nhớ không được để trống (VD: Nhà riêng)' })
   @IsString()
-  label: string;
+  label!: string;
 
   @IsNotEmpty()
   @IsString()
-  address: string;
+  address!: string;
 
   @IsNotEmpty()
   @IsString()
-  phone: string;
+  phone!: string;
 
   @IsNotEmpty()
   @IsString()
-  receiverName: string;
+  receiverName!: string;
 
   @IsBoolean()
-  isDefault: boolean;
+  isDefault!: boolean;
 }
 
 /**

@@ -1,7 +1,6 @@
 "use client";
 import { sanitizeRichHtml } from "@/lib/sanitize-html";
 
-// 1. IMPORTS
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -33,63 +32,11 @@ import { productService, Product } from "@/services/product.service";
 import { reviewService } from "@/services/review.service";
 import { uploadService, userService } from "@/services/user.service";
 
-// 2. SUB-COMPONENTS
 
 // Component: Tabs Navigation
-const TabsNav = ({
-  activeTab,
-  setActiveTab,
-}: {
-  activeTab: string;
-  setActiveTab: (t: string) => void;
-}) => (
-  <div className="flex gap-8 border-b border-gray-200 mb-8 overflow-x-auto">
-    {["description", "reviews", "policy"].map((tab) => (
-      <button
-        key={tab}
-        onClick={() => setActiveTab(tab)}
-        className={`pb-4 text-sm font-bold uppercase tracking-wide transition-all relative whitespace-nowrap ${
-          activeTab === tab
-            ? "text-green-600"
-            : "text-gray-500 hover:text-slate-800"
-        }`}
-      >
-        {tab === "description"
-          ? "Mô tả chi tiết"
-          : tab === "reviews"
-          ? "Đánh giá"
-          : "Chính sách"}
-        {activeTab === tab && (
-          <span className="absolute bottom-0 left-0 w-full h-0.5 bg-green-600"></span>
-        )}
-      </button>
-    ))}
-  </div>
-);
-
-// Component: Hiển thị sao đánh giá
-const StarRating = ({
-  rating,
-  max = 5,
-  size = 16,
-}: {
-  rating: number;
-  max?: number;
-  size?: number;
-}) => (
-  <div className="flex text-yellow-400 gap-0.5">
-    {Array.from({ length: max }).map((_, i) => (
-      <Star
-        key={i}
-        size={size}
-        fill={i + 1 <= rating ? "currentColor" : "none"}
-        className={i + 1 > rating ? "text-gray-300" : ""}
-      />
-    ))}
-  </div>
-);
-
-// 3. MAIN COMPONENT
+import { ProductPolicyPanel, StarRating, TabsNav } from "./ProductTabs";
+import { Review } from "@/services/review.service";
+import { User } from "@/services/user.service";
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -98,25 +45,21 @@ export default function ProductDetailPage() {
   const { addToCart } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
 
-  // 1. Data State (Sản phẩm & User)
   const [product, setProduct] = useState<Product | null>(null);
-  const [reviews, setReviews] = useState<any[]>([]);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // 2. UI State (Giao diện)
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const [activeTab, setActiveTab] = useState("description");
 
-  // 3. User Review State (Form đánh giá)
   const [userRating, setUserRating] = useState(5);
   const [userComment, setUserComment] = useState("");
   const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
   const [reviewImages, setReviewImages] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
 
-  // 4. Admin Action State (Trả lời/Ẩn)
   const [replyingReviewId, setReplyingReviewId] = useState<string | null>(null);
   const [adminReplyContent, setAdminReplyContent] = useState("");
 
@@ -155,7 +98,8 @@ export default function ProductDetailPage() {
   }, [productSlug]);
 
   // Kiểm tra quyền Admin/Staff
-  const isAdminOrStaff = currentUser && currentUser.roleId?.name !== "Customer";
+  const currentRoleName = typeof currentUser?.roleId === "object" ? currentUser.roleId?.name : currentUser?.roleId;
+  const isAdminOrStaff = Boolean(currentUser && currentRoleName !== "Customer");
 
   // Danh sách ảnh hiển thị
   const displayImages = product?.images?.length
@@ -164,14 +108,12 @@ export default function ProductDetailPage() {
     ? [product.thumbnail]
     : ["/placeholder.png"];
 
-  // 1. Xử lý số lượng mua
   const handleQuantity = (type: "inc" | "dec") => {
     setQuantity((prev) =>
       type === "inc" ? prev + 1 : prev > 1 ? prev - 1 : 1
     );
   };
 
-  // 2. Xử lý Upload ảnh Review
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -194,7 +136,6 @@ export default function ProductDetailPage() {
     setReviewImages((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // 3. Xử lý Submit/Edit Review (User)
   const handleSubmitReview = async () => {
     if (!currentUser) return toast.error("Vui lòng đăng nhập để đánh giá!");
     if (!userComment.trim())
@@ -228,7 +169,7 @@ export default function ProductDetailPage() {
   };
 
   // Chuẩn bị form để sửa review
-  const handleEditReview = (review: any) => {
+  const handleEditReview = (review: Review) => {
     setEditingReviewId(review._id);
     setUserRating(review.rating);
     setUserComment(review.comment);
@@ -249,7 +190,6 @@ export default function ProductDetailPage() {
     setReviewImages([]);
   };
 
-  // 4. Xử lý Admin Action (Reply / Hide)
   const handleSubmitReply = async (reviewId: string) => {
     if (!adminReplyContent.trim())
       return toast.warning("Chưa nhập nội dung trả lời!");
@@ -270,7 +210,7 @@ export default function ProductDetailPage() {
     }
   };
 
-  const handleToggleHidden = async (review: any) => {
+  const handleToggleHidden = async (review: Review) => {
     try {
       await reviewService.toggleHidden(review._id);
       // Cập nhật state local ngay lập tức (Optimistic update)

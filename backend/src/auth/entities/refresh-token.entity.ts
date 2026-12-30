@@ -6,15 +6,15 @@ export class RefreshToken extends Document {
   // Chuỗi token thực tế
   // Index để tìm kiếm nhanh hơn
   @Prop({ required: true, index: true })
-  token: string;
+  token!: string;
 
   // ID của người dùng sở hữu token này
   @Prop({ required: true, type: Types.ObjectId, ref: 'User' })
-  userId: Types.ObjectId;
+  userId!: Types.ObjectId;
 
   // Thời điểm hết hạn.
   @Prop({ required: true })
-  expiryDate: Date;
+  expiryDate!: Date;
 }
 
 export const RefreshTokenSchema = SchemaFactory.createForClass(RefreshToken);

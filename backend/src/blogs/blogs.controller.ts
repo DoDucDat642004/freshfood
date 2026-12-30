@@ -1,3 +1,4 @@
+import { getRequestUserId, type AuthenticatedRequest } from 'src/common/interfaces/request-actor.interface';
 import {
   Controller,
   Get,
@@ -64,9 +65,9 @@ export class BlogsController {
   @UseGuards(AuthenticationGuard, AuthorizationGuard)
   @Permissions([{ resource: Resource.blogs, actions: [Action.create] }])
   @Audit(Resource.blogs, Action.create)
-  create(@Body() createBlogDto: CreateBlogDto, @Req() req: any) {
-    // req.user.userId lấy từ token (do AuthenticationGuard giải mã)
-    return this.blogsService.create(createBlogDto, req.user.userId);
+  create(@Body() createBlogDto: CreateBlogDto, @Req() req: AuthenticatedRequest) {
+    // getRequestUserId(req) lấy từ token (do AuthenticationGuard giải mã)
+    return this.blogsService.create(createBlogDto, getRequestUserId(req));
   }
 
   /**

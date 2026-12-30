@@ -20,14 +20,14 @@ export class CreateCouponDto {
   @IsNotEmpty({ message: 'Mã giảm giá không được để trống' })
   @IsString()
   @Matches(/^[a-zA-Z0-9]+$/, { message: 'Mã giảm giá chỉ được chứa chữ và số' })
-  code: string;
+  code!: string;
 
   /**
    * Loại: Phải thuộc Enum (PERCENT hoặc AMOUNT)
    */
   @IsNotEmpty()
   @IsEnum(CouponType, { message: 'Loại giảm giá phải là PERCENT hoặc AMOUNT' })
-  type: CouponType;
+  type!: CouponType;
 
   /**
    * Giá trị giảm: Phải là số dương
@@ -38,7 +38,7 @@ export class CreateCouponDto {
   // Validate nâng cao: Nếu là %, giá trị không được quá 100
   @ValidateIf((o) => o.type === CouponType.PERCENT)
   @Max(100, { message: 'Giảm giá phần trăm không được quá 100%' })
-  value: number;
+  value!: number;
 
   /**
    * Giới hạn lượt dùng (Optional, mặc định 0)

@@ -1,6 +1,6 @@
 "use client";
+import { Order, OrderAddress, OrderItem } from "@/services/order.service";
 
-// 1. IMPORTS
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -23,7 +23,6 @@ import {
 
 import { orderService } from "@/services/order.service";
 
-// 2. HELPER FUNCTIONS
 
 // Helper: Xác định vị trí của trạng thái trong quy trình (Timeline)
 const getStatusStep = (status: string) => {
@@ -34,7 +33,7 @@ const getStatusStep = (status: string) => {
 };
 
 // Helper: Format địa chỉ
-const formatAddress = (addr: any) => {
+const formatAddress = (addr: OrderAddress | string | null | undefined) => {
   if (!addr) return "---";
   if (typeof addr === "string") return addr;
 
@@ -44,14 +43,13 @@ const formatAddress = (addr: any) => {
     .join(", ");
 };
 
-// 3. MAIN COMPONENT
 
 export default function OrderDetailPage() {
   const params = useParams();
   const router = useRouter();
   const orderId = Array.isArray(params.id) ? params.id[0] : params.id;
 
-  const [order, setOrder] = useState<any>(null);
+  const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
 
   const fetchOrder = async () => {
@@ -139,7 +137,7 @@ export default function OrderDetailPage() {
               </h1>
               <p className="text-sm text-gray-500 mt-1 flex items-center gap-1">
                 <Calendar size={14} /> Ngày đặt:{" "}
-                {new Date(order.createdAt).toLocaleString("vi-VN")}
+                {new Date(order.createdAt || Date.now()).toLocaleString("vi-VN")}
               </p>
             </div>
 
@@ -302,7 +300,7 @@ export default function OrderDetailPage() {
               </h3>
 
               <div className="space-y-4 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
-                {order.items.map((item: any, idx: number) => (
+                {order.items.map((item: OrderItem, idx: number) => (
                   <div
                     key={idx}
                     className="flex gap-4 py-2 hover:bg-gray-50 rounded-lg p-2 transition"
@@ -327,9 +325,9 @@ export default function OrderDetailPage() {
                             {item.price.toLocaleString()}đ
                           </span>
                           {/* Giá gốc nếu có */}
-                          {item.originalPrice > item.price && (
+                          {(item.originalPrice ?? 0) > item.price && (
                             <span className="text-xs text-gray-400 line-through">
-                              {item.originalPrice.toLocaleString()}đ
+                              {(item.originalPrice ?? 0).toLocaleString()}đ
                             </span>
                           )}
                         </div>
@@ -355,16 +353,16 @@ export default function OrderDetailPage() {
                 </div>
 
                 {/* Discount */}
-                {order.discountAmount > 0 && (
+                {(order.discountAmount ?? 0) > 0 && (
                   <div className="flex justify-between text-sm text-green-600 font-medium">
                     <span>
                       Giảm giá{" "}
-                      {order.appliedCoupons?.length > 0 &&
+                      {order.appliedCoupons && order.appliedCoupons.length > 0 &&
                         `(${order.appliedCoupons
-                          .map((c: any) => c.code)
+                          .map((c: { code?: string }) => c.code)
                           .join(", ")})`}
                     </span>
-                    <span>-{order.discountAmount.toLocaleString()}đ</span>
+                    <span>-{(order.discountAmount ?? 0).toLocaleString()}đ</span>
                   </div>
                 )}
 

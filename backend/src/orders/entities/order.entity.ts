@@ -6,39 +6,39 @@ import { PaymentStatus } from '../enums/payment_status.enum';
 export type OrderDocument = Order & Document;
 
 @Schema({ _id: false })
-class OrderItem {
+export class OrderItem {
   @Prop({ type: Types.ObjectId, ref: 'Product', required: true })
-  productId: Types.ObjectId;
+  productId!: Types.ObjectId;
 
   @Prop({ required: true })
-  sku: string;
+  sku!: string;
 
   @Prop({ required: true })
-  productName: string;
+  productName!: string;
 
   @Prop({ required: true })
-  productImage: string;
+  productImage!: string;
 
   @Prop({ required: true, min: 1 })
-  quantity: number;
+  quantity!: number;
 
   @Prop({ required: true })
-  price: number;
+  price!: number;
 
   @Prop({ required: true })
-  originalPrice: number;
+  originalPrice!: number;
 }
 
 @Schema({ _id: false })
-class OrderHistory {
+export class OrderHistory {
   @Prop({ required: true })
-  status: string;
+  status!: string;
 
   @Prop({ type: Types.ObjectId, ref: 'User' })
-  updatedBy: Types.ObjectId;
+  updatedBy?: Types.ObjectId | string;
 
   @Prop({ default: Date.now })
-  timestamp: Date;
+  timestamp!: Date;
 
   @Prop()
   note?: string;
@@ -47,13 +47,13 @@ class OrderHistory {
 @Schema({ timestamps: true })
 export class Order {
   @Prop({ type: Types.ObjectId, ref: 'User', index: true })
-  userId?: Types.ObjectId;
+  userId?: Types.ObjectId | string;
 
   @Prop()
   idempotencyKey?: string;
 
   @Prop({ type: Object, required: true })
-  customerInfo: {
+  customerInfo!: {
     name: string;
     phone: string;
     address: {
@@ -66,7 +66,7 @@ export class Order {
   };
 
   @Prop({ type: [OrderItem], required: true })
-  items: OrderItem[];
+  items!: OrderItem[];
 
   @Prop({
     required: true,
@@ -74,19 +74,19 @@ export class Order {
     enum: OrderStatus,
     default: OrderStatus.PENDING,
   })
-  status: string;
+  status!: string;
 
   @Prop({ type: [OrderHistory], default: [] })
-  history: OrderHistory[];
+  history!: OrderHistory[];
 
   @Prop()
   cancelReason?: string;
 
   @Prop({ required: true, default: 'COD' })
-  paymentMethod: string;
+  paymentMethod!: string;
 
   @Prop({ type: String, enum: PaymentStatus, default: PaymentStatus.UNPAID })
-  paymentStatus: string;
+  paymentStatus!: string;
 
   @Prop()
   transactionId?: string;
@@ -98,16 +98,16 @@ export class Order {
   trackingCode?: string;
 
   @Prop({ default: 0 })
-  subTotal: number;
+  subTotal!: number;
 
   @Prop({ default: 0 })
-  shippingFee: number;
+  shippingFee!: number;
 
   @Prop({ default: 0 })
-  discountAmount: number;
+  discountAmount!: number;
 
   @Prop({ required: true })
-  totalAmount: number;
+  totalAmount!: number;
 
   @Prop({
     type: [
@@ -119,7 +119,7 @@ export class Order {
     ],
     default: [],
   })
-  coupons: { code: string; discountValue: number; couponId?: Types.ObjectId }[];
+  coupons!: { code: string; discountValue: number; couponId?: Types.ObjectId }[];
 }
 
 export const OrderSchema = SchemaFactory.createForClass(Order);

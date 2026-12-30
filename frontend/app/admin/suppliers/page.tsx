@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-// 1. Icons & UI Libs
 import {
   Plus,
   Edit,
@@ -16,10 +15,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-// 2. Services
-import { supplierService, Supplier } from "@/services/supplier.service";
+import { supplierService, Supplier, type SupplierPayload } from "@/services/supplier.service";
 
-// 3. Components
 import AdminSearch from "@/app/components/admin/search";
 import Pagination from "@/app/components/pagination";
 
@@ -33,16 +30,13 @@ const INITIAL_FORM: Partial<Supplier> = {
 
 export default function AdminSuppliersPage() {
 
-  // 1. Data State
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // 2. Form & UI State
   const [showForm, setShowForm] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState<Partial<Supplier>>(INITIAL_FORM);
 
-  // 3. Pagination State
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
@@ -79,7 +73,9 @@ export default function AdminSuppliersPage() {
 
     try {
       // Lọc bỏ các trường hệ thống không cho gửi lên
-      const { _id, createdAt, updatedAt, ...payload } = formData as any;
+      const { _id, createdAt: _c, updatedAt: _u, ...payload } = formData as Partial<Supplier> & SupplierPayload;
+      void _c;
+      void _u;
 
       if (isEditing && _id) {
         await supplierService.update(_id, payload);

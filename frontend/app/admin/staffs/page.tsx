@@ -1,7 +1,7 @@
 "use client";
+import { getApiErrorMessage, getRefId, getRefName, PopulatedRef } from "@/lib/type-utils";
 
 import React, { useState, useEffect } from "react";
-// 1. Icons & UI Libs
 import {
   Plus,
   Save,
@@ -22,12 +22,10 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-// 2. Services
 import { userService, User, uploadService } from "@/services/user.service";
 import { roleService, Role } from "@/services/role.service";
 import { Department, departmentService } from "@/services/department.service";
 
-// 3. Components
 import Pagination from "@/app/components/pagination";
 import AdminSearch from "@/app/components/admin/search";
 
@@ -47,19 +45,16 @@ const INITIAL_FORM = {
 
 export default function AdminStaffsPage() {
 
-  // 1. Data State
   const [staffs, setStaffs] = useState<User[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // 2. Form & UI State
   const [showForm, setShowForm] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [editId, setEditId] = useState<string | null>(null);
 
-  // 3. Pagination State
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
@@ -93,7 +88,6 @@ export default function AdminStaffsPage() {
     loadData();
   }, [page, searchQuery]);
 
-  // 1. Upload Avatar
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -106,7 +100,6 @@ export default function AdminStaffsPage() {
     }
   };
 
-  // 2. Toggle Status (Lock/Unlock)
   const handleToggleStatus = async (user: User) => {
     try {
       await userService.updateStatus(user._id, !user.isActive);
@@ -119,7 +112,6 @@ export default function AdminStaffsPage() {
     }
   };
 
-  // 3. Submit Form (Create / Update)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); // Ngăn reload trang mặc định
 
@@ -131,7 +123,7 @@ export default function AdminStaffsPage() {
     try {
       // Chuẩn hóa dữ liệu
       const { address, password, ...rest } = formData;
-      const payload: any = {
+      const payload: Record<string, unknown> = {
         ...rest,
         // Map address string -> array object
         addresses: address
@@ -164,15 +156,12 @@ export default function AdminStaffsPage() {
 
       closeForm();
       loadData();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      toast.error(
-        err.response?.data?.message || "Lỗi xảy ra (Email có thể bị trùng)"
-      );
+      toast.error(getApiErrorMessage(err, "Lỗi xảy ra (Email có thể bị trùng)"));
     }
   };
 
-  // 4. Delete (Soft Delete)
   const handleDelete = async (id: string) => {
     if (
       confirm("CẢNH BÁO: Bạn có chắc muốn xóa (khóa vĩnh viễn) nhân viên này?")
@@ -187,7 +176,6 @@ export default function AdminStaffsPage() {
     }
   };
 
-  // 5. Form Helpers
   const handleEdit = (user: User) => {
     setIsEditing(true);
     setEditId(user._id);
@@ -195,11 +183,11 @@ export default function AdminStaffsPage() {
     // Xử lý ID (khi field là Object hoặc String)
     const depId =
       typeof user.department === "object"
-        ? (user.department as any)._id
+        ? getRefId(user.department as PopulatedRef)
         : user.department || "";
     const roleId =
       typeof user.roleId === "object"
-        ? (user.roleId as any)._id
+        ? getRefId(user.roleId as PopulatedRef)
         : user.roleId || "";
 
     setFormData({
@@ -209,7 +197,7 @@ export default function AdminStaffsPage() {
       roleId: roleId,
       avatar: user.avatar || "",
       phone: user.phone || "",
-      gender: (user as any).gender || "Male",
+      gender: user.gender || "Male",
       dateOfBirth: user.dateOfBirth
         ? new Date(user.dateOfBirth).toISOString().split("T")[0]
         : "",
@@ -628,7 +616,7 @@ export default function AdminStaffsPage() {
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">
                         <Briefcase size={12} className="mr-1" />
                         {typeof user.department === "object"
-                          ? (user.department as any).name
+                          ? getRefName(user.department as PopulatedRef)
                           : "Unknown"}
                       </span>
                     ) : (
@@ -642,7 +630,7 @@ export default function AdminStaffsPage() {
                   <td className="p-4">
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-100">
                       <Shield size={12} className="mr-1" />
-                      {(user.roleId as any)?.name || "Guest"}
+                      {getRefName(user.roleId as PopulatedRef, "Guest")}
                     </span>
                   </td>
 

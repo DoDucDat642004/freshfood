@@ -8,7 +8,10 @@ export interface Contact {
   phone?: string;
   message: string;
   status: "PENDING" | "REPLIED"; // Trạng thái xử lý
-  replyContent?: string; // Nội dung admin đã trả lời
+  subject?: string;
+  replyContent?: string;
+  replyMessage?: string;
+  replierId?: { _id?: string; name?: string; email?: string } | null;
   createdAt: string;
   updatedAt: string;
 }

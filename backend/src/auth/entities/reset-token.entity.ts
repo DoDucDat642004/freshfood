@@ -6,15 +6,15 @@ import { Document, Types } from 'mongoose';
 export class ResetToken extends Document {
   // Token gửi qua email
   @Prop({ required: true })
-  token: string;
+  token!: string;
 
   // Liên kết đến User
   @Prop({ required: true, type: Types.ObjectId, ref: 'User' })
-  userId: Types.ObjectId;
+  userId!: Types.ObjectId;
 
   // Thời gian hết hạn
   @Prop({ required: true })
-  expiryDate: Date;
+  expiryDate!: Date;
 }
 
 export const ResetTokenSchema = SchemaFactory.createForClass(ResetToken);

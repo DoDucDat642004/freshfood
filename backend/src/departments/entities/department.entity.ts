@@ -11,13 +11,13 @@ export class Department {
    * trim: true -> Tự động cắt khoảng trắng thừa.
    */
   @Prop({ required: true, trim: true })
-  name: string;
+  name!: string;
 
   /**
    * Mô tả chức năng, nhiệm vụ của phòng ban.
    */
   @Prop()
-  description: string;
+  description!: string;
 
   /**
    * Trưởng phòng (Manager)
@@ -33,7 +33,7 @@ export class Department {
    * false: Tạm ngưng/Giải thể.
    */
   @Prop({ default: true })
-  isActive: boolean;
+  isActive!: boolean;
 
   /**
    * Cờ Xóa mềm (Soft Delete).
@@ -41,7 +41,7 @@ export class Department {
    * false: Chưa xóa.
    */
   @Prop({ default: false, index: true })
-  isDeleted: boolean;
+  isDeleted!: boolean;
 }
 
 export const DepartmentSchema = SchemaFactory.createForClass(Department);

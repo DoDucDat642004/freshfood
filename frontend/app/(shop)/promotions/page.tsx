@@ -1,4 +1,5 @@
 "use client";
+import type { Product } from "@/services/product.service";
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -15,13 +16,13 @@ import Pagination from "@/app/components/pagination";
 export default function PromotionsPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [products, setProducts] = useState<any[]>([]); // Có thể thay any bằng Interface Product
+  const [products, setProducts] = useState<Product[]>([]); // Có thể thay any bằng Interface Product
   const [loading, setLoading] = useState(true);
 
   const { addToCart } = useCart();
 
   // Tính phần trăm giảm giá
-  const calculateDiscount = (price: number, originalPrice: number) => {
+  const calculateDiscount = (price: number, originalPrice?: number) => {
     if (!originalPrice || originalPrice <= price) return 0;
     return Math.round((1 - price / originalPrice) * 100);
   };
@@ -118,9 +119,9 @@ export default function PromotionsPage() {
                         <span className="text-xl font-bold text-red-600">
                           {p.price.toLocaleString()}đ
                         </span>
-                        {p.originalPrice > p.price && (
+                        {(p.originalPrice ?? 0) > p.price && (
                           <span className="text-sm text-gray-400 line-through">
-                            {p.originalPrice.toLocaleString()}đ
+                            {(p.originalPrice ?? 0).toLocaleString()}đ
                           </span>
                         )}
                       </div>

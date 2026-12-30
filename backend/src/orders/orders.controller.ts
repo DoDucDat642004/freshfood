@@ -22,7 +22,7 @@ import { Audit } from 'src/common/decorators/audit.decorator';
 import { Resource } from 'src/roles/enums/resource.enum';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { Action } from 'src/roles/enums/action.enum';
-import type { AuthenticatedRequest } from 'src/common/types/authenticated-request';
+import { getRequestActor, type AuthenticatedRequest } from 'src/common/interfaces/request-actor.interface';
 
 @Controller('orders')
 @UseInterceptors(AuditInterceptor)
@@ -38,8 +38,8 @@ export class OrdersController {
     @Headers('x-idempotency-key') idempotencyKey?: string,
   ) {
     return idempotencyKey
-      ? this.ordersService.create(createOrderDto, req.user, idempotencyKey)
-      : this.ordersService.create(createOrderDto, req.user);
+      ? this.ordersService.create(createOrderDto, getRequestActor(req), idempotencyKey)
+      : this.ordersService.create(createOrderDto, getRequestActor(req));
   }
 
   @Get('my-orders')
@@ -52,7 +52,7 @@ export class OrdersController {
   @UseGuards(AuthenticationGuard)
   @Audit(Resource.orders, Action.update)
   cancelOrder(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
-    return this.ordersService.cancelOrder(id, req.user);
+    return this.ordersService.cancelOrder(id, getRequestActor(req));
   }
 
   @Get()
@@ -82,7 +82,7 @@ export class OrdersController {
     @Body('status') status: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.ordersService.updateStatus(id, status, req.user);
+    return this.ordersService.updateStatus(id, status, getRequestActor(req));
   }
 
   @Put(':id/admin-cancel')
@@ -90,7 +90,7 @@ export class OrdersController {
   @Permissions([{ resource: Resource.orders, actions: [Action.update] }])
   @Audit(Resource.orders, Action.update)
   adminCancel(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
-    return this.ordersService.adminCancelOrder(id, req.user);
+    return this.ordersService.adminCancelOrder(id, getRequestActor(req));
   }
 
   @Put(':id/payment-status')
@@ -102,7 +102,7 @@ export class OrdersController {
     @Body('paymentStatus') paymentStatus: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.ordersService.updatePaymentStatus(id, paymentStatus, req.user);
+    return this.ordersService.updatePaymentStatus(id, paymentStatus, getRequestActor(req));
   }
 
   @Get(':id')

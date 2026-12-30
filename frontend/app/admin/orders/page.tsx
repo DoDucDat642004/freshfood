@@ -1,4 +1,5 @@
 "use client";
+import { Order, OrderAddress, OrderItem } from "@/services/order.service";
 
 import { useState, useEffect } from "react";
 import { orderService } from "@/services/order.service";
@@ -19,8 +20,16 @@ import Link from "next/link";
 import Pagination from "@/app/components/pagination";
 
 // Component Badge tái sử dụng
-const Badge = ({ color, icon: Icon, children }: any) => {
-  const colors: any = {
+const Badge = ({
+  color,
+  icon: Icon,
+  children,
+}: {
+  color: string;
+  icon?: React.ComponentType<{ size?: number }>;
+  children: React.ReactNode;
+}) => {
+  const colors: Record<string, string> = {
     yellow: "bg-yellow-50 text-yellow-700 border-yellow-200",
     blue: "bg-blue-50 text-blue-700 border-blue-200",
     purple: "bg-purple-50 text-purple-700 border-purple-200",
@@ -94,7 +103,7 @@ const getPaymentBadge = (status: string) => {
 };
 
 // Helper format địa chỉ
-const formatAddress = (addr: any) => {
+const formatAddress = (addr: OrderAddress | string | null | undefined) => {
   if (!addr) return "---";
   if (typeof addr === "string") return addr;
   return [addr.street, addr.ward, addr.district, addr.city]
@@ -103,7 +112,7 @@ const formatAddress = (addr: any) => {
 };
 
 export default function AdminOrdersPage() {
-  const [orders, setOrders] = useState<any[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -303,7 +312,7 @@ export default function AdminOrdersPage() {
                       <div className="space-y-1.5">
                         {order.items
                           ?.slice(0, 2)
-                          .map((item: any, idx: number) => (
+                          .map((item: OrderItem, idx: number) => (
                             <div
                               key={idx}
                               className="flex items-start gap-2 text-xs text-slate-600"

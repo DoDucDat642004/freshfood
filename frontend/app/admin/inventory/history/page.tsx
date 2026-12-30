@@ -45,8 +45,22 @@ const getTypeBadge = (type: string) => {
   }
 };
 
+interface InventoryLogEntry {
+  _id: string;
+  type: string;
+  change: number;
+  currentStock?: number;
+  reason?: string;
+  referenceCode?: string;
+  productId?: { _id?: string; name?: string; sku?: string; thumbnail?: string; unit?: string } | null;
+  supplierId?: { _id?: string; name?: string } | null;
+  orderId?: { _id: string } | null;
+  actor?: { userId?: string; name?: string; email?: string; role?: string } | null;
+  createdAt: string;
+}
+
 export default function InventoryHistoryTab() {
-  const [logs, setLogs] = useState<any[]>([]);
+  const [logs, setLogs] = useState<InventoryLogEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [page, setPage] = useState(1);

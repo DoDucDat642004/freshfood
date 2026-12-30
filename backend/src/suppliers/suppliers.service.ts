@@ -1,3 +1,4 @@
+import type { QueryFilter } from 'mongoose';
 import { escapeRegex } from '../common/utils/regex.util';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -21,15 +22,12 @@ export class SuppliersService {
    * Lấy danh sách với bộ lọc
    */
   async findAll(page: number, limit: number, keyword?: string) {
-    // 1. Tính toán vị trí bắt đầu (Pagination Skip)
     const skip = (page - 1) * limit;
 
-    // 2. Bộ lọc mặc định: Chỉ lấy bản ghi chưa bị xóa mềm
-    const filter: any = {
+    const filter: QueryFilter<SupplierDocument> = {
       isDeleted: false,
     };
 
-    // 3. Logic tìm kiếm (Search)
     if (keyword && keyword.trim()) {
       const regex = new RegExp(escapeRegex(keyword.trim()), 'i'); // 'i' = Không phân biệt hoa thường
 
@@ -49,7 +47,6 @@ export class SuppliersService {
       }
     }
 
-    // 4. Chạy Query song song (Tối ưu hiệu năng)
     const [data, total] = await Promise.all([
       this.supplierModel
         .find(filter)
@@ -60,7 +57,6 @@ export class SuppliersService {
       this.supplierModel.countDocuments(filter), // Đếm tổng số lượng
     ]);
 
-    // 5. Trả về format chuẩn phân trang
     return {
       data,
       total,

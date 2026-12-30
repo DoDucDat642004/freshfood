@@ -10,26 +10,26 @@ export class Category {
    * trim: true -> Tự động cắt khoảng trắng đầu/cuối (VD: " Rau " -> "Rau")
    */
   @Prop({ required: true, trim: true })
-  name: string;
+  name!: string;
 
   /**
    * Slug (URL thân thiện). VD: "rau-cu-qua"
    * lowercase: true -> Tự động chuyển thành chữ thường
    */
   @Prop({ required: true, lowercase: true })
-  slug: string;
+  slug!: string;
 
   /**
    * Đường dẫn ảnh (URL)
    */
   @Prop()
-  image: string;
+  image!: string;
 
   /**
    * Mô tả chi tiết danh mục
    */
   @Prop()
-  description: string;
+  description!: string;
 
   /**
    * Trạng thái hoạt động:
@@ -37,7 +37,7 @@ export class Category {
    * false: Tạm ẩn (VD: Danh mục "Coca tết" chỉ mở khi đến mùa)
    */
   @Prop({ default: true })
-  isActive: boolean;
+  isActive!: boolean;
 
   /**
    * --- SOFT DELETE (XÓA MỀM) ---
@@ -47,7 +47,7 @@ export class Category {
    * index: true -> Giúp query lọc hàng chưa xóa nhanh hơn
    */
   @Prop({ default: false, index: true })
-  isDeleted: boolean;
+  isDeleted!: boolean;
 }
 
 export const CategorySchema = SchemaFactory.createForClass(Category);

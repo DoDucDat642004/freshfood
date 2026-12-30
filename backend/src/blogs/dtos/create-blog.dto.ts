@@ -10,7 +10,7 @@ export class CreateBlogDto {
   // Tiêu đề bài viết
   @IsNotEmpty({ message: 'Tiêu đề không được để trống' })
   @IsString()
-  title: string;
+  title!: string;
 
   // Slug (URL thân thiện)
   @IsOptional()
@@ -25,7 +25,7 @@ export class CreateBlogDto {
   // Nội dung chính
   @IsNotEmpty({ message: 'Nội dung không được để trống' })
   @IsString()
-  content: string;
+  content!: string;
 
   // Ảnh đại diện
   @IsOptional()

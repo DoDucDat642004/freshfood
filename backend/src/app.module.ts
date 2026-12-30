@@ -28,13 +28,11 @@ import { ChatModule } from './chat/chat.module';
 
 @Module({
   imports: [
-    // 1. Cấu hình ConfigModule đọc file .env
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
     }),
 
-    // 2. Cấu hình Mongoose (MongoDB) dùng ConfigService
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -44,7 +42,6 @@ import { ChatModule } from './chat/chat.module';
       }),
     }),
 
-    // 3. Cấu hình JWT Global
     JwtModule.registerAsync({
       global: true,
       imports: [ConfigModule],
@@ -55,16 +52,27 @@ import { ChatModule } from './chat/chat.module';
     }),
 
     // CẤU HÌNH ĐỂ PUBLIC THƯ MỤC UPLOADS
-    ServeStaticModule.forRoot({
-      rootPath: join(__dirname, '..', 'uploads'), // Trỏ ra thư mục uploads ở root
-      serveRoot: '/uploads', // Ví dụ đường dẫn truy cập: http://localhost:4000/uploads/ten-file.jpg
-      serveStaticOptions: {
-        // Cho phép CORS cho file tĩnh (ảnh)
-        setHeaders: (res) => {
-          res.set('Access-Control-Allow-Origin', '*');
+    ServeStaticModule.forRoot(
+      {
+        rootPath: join(__dirname, '..', 'uploads'),
+        serveRoot: '/uploads',
+        serveStaticOptions: {
+          fallthrough: true,
+          setHeaders: (res) => {
+            res.set('Access-Control-Allow-Origin', '*');
+          },
         },
       },
-    }),
+      {
+        rootPath: join(__dirname, '..', 'seed-assets'),
+        serveRoot: '/uploads',
+        serveStaticOptions: {
+          setHeaders: (res) => {
+            res.set('Access-Control-Allow-Origin', '*');
+          },
+        },
+      },
+    ),
     AuthModule,
     RolesModule,
     ProductsModule,

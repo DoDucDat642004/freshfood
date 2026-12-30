@@ -7,31 +7,31 @@ export type PaymentTransactionDocument = PaymentTransaction & Document;
 @Schema({ timestamps: true })
 export class PaymentTransaction {
   @Prop({ unique: true })
-  transactionId: number; // id từ SePay
+  transactionId!: number; // id từ SePay
 
   @Prop()
-  gateway: string;
+  gateway!: string;
 
   @Prop()
-  transactionDate: string;
+  transactionDate!: string;
 
   @Prop()
-  accountNumber: string;
+  accountNumber!: string;
 
   @Prop()
-  content: string;
+  content!: string;
 
   @Prop()
-  transferAmount: number;
+  transferAmount!: number;
 
   @Prop()
-  transferType: string;
+  transferType!: string;
 
   @Prop()
-  referenceCode: string; // Mã đơn hàng tìm được (nếu có)
+  referenceCode!: string; // Mã đơn hàng tìm được (nếu có)
 
   @Prop({ default: 'UNPAID' })
-  status: string;
+  status!: string;
 }
 
 export const PaymentTransactionSchema =

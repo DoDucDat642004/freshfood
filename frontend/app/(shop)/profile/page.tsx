@@ -1,6 +1,7 @@
 "use client";
+import { ChangePasswordModal } from "./ChangePasswordModal";
+import { getApiErrorMessage, getRefName } from "@/lib/type-utils";
 
-// 1. IMPORTS
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,7 +29,6 @@ import { userService, User, uploadService } from "@/services/user.service";
 import { authService } from "@/services/auth.service";
 import axios from "axios";
 
-// 2. MAIN COMPONENT
 
 interface AdministrativeLocation {
   id: string;
@@ -79,7 +79,6 @@ export default function ProfilePage() {
   const [showPass, setShowPass] = useState(false);
 
   useEffect(() => {
-    // 1. Fetch User Profile
     const fetchProfile = async () => {
       try {
         const data = await userService.getProfile();
@@ -94,10 +93,10 @@ export default function ProfilePage() {
           name: data.name || "",
           phone: data.phone || "",
           gender: data.gender || "Male",
-          dateOfBirth: (data as any).dateOfBirth
-            ? new Date((data as any).dateOfBirth).toISOString().split("T")[0]
+          dateOfBirth: data.dateOfBirth
+            ? new Date(data.dateOfBirth).toISOString().split("T")[0]
             : "",
-          avatar: (data as any).avatar || "",
+          avatar: data.avatar || "",
           fullAddressDisplay: defaultAddr?.address || "", // Hiển thị chuỗi địa chỉ đã lưu
         }));
       } catch (error) {
@@ -107,7 +106,6 @@ export default function ProfilePage() {
       }
     };
 
-    // 2. Fetch Provinces (Tỉnh/Thành)
     const fetchProvinces = async () => {
       try {
         const res = await axios.get("https://esgoo.net/api-tinhthanh/1/0.htm");
@@ -188,7 +186,6 @@ export default function ProfilePage() {
     setFormData((prev) => ({ ...prev, wardName: wardName }));
   };
 
-  // 1. Cập nhật hồ sơ (Ghép địa chỉ thành chuỗi)
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
@@ -266,7 +263,6 @@ export default function ProfilePage() {
     }
   };
 
-  // 2. Upload Ảnh đại diện
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -289,7 +285,6 @@ export default function ProfilePage() {
     }
   };
 
-  // 3. Đổi mật khẩu
   const handleChangePassword = async () => {
     // Validate cơ bản
     if (!passData.oldPassword || !passData.newPassword)
@@ -308,13 +303,12 @@ export default function ProfilePage() {
       });
       toast.success("Đổi mật khẩu thành công! Vui lòng đăng nhập lại.");
       handleLogout();
-    } catch (error: any) {
-      const msg = error.response?.data?.message || "Đổi mật khẩu thất bại";
+    } catch (error: unknown) {
+      const msg = getApiErrorMessage(error, "Đổi mật khẩu thất bại");
       toast.error(msg);
     }
   };
 
-  // 4. Đăng xuất
   const handleLogout = () => {
     localStorage.clear();
     Cookies.remove("token");
@@ -630,7 +624,7 @@ export default function ProfilePage() {
                           {user.department ? (
                             <span className="bg-blue-200 text-blue-700 px-2 py-1 rounded text-xs font-bold border border-blue-100">
                               {typeof user.department === "object"
-                                ? (user.department as any).name
+                                ? getRefName(user.department)
                                 : user.department}
                             </span>
                           ) : (
@@ -720,93 +714,15 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* === MODAL CHANGE PASSWORD === */}
-      {showPasswordModel && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-in fade-in zoom-in duration-200">
-          <div className="bg-white w-full max-w-md p-6 rounded-2xl shadow-xl relative">
-            <button
-              onClick={() => setShowPasswordModel(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition"
-            >
-              <X size={20} />
-            </button>
-
-            <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
-              <Lock className="text-green-600" size={20} /> Đổi mật khẩu
-            </h3>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  Mật khẩu hiện tại
-                </label>
-                <input
-                  type={showPass ? "text" : "password"}
-                  className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500 outline-none"
-                  value={passData.oldPassword}
-                  onChange={(e) =>
-                    setPassData({ ...passData, oldPassword: e.target.value })
-                  }
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  Mật khẩu mới
-                </label>
-                <input
-                  type={showPass ? "text" : "password"}
-                  className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500 outline-none"
-                  value={passData.newPassword}
-                  onChange={(e) =>
-                    setPassData({ ...passData, newPassword: e.target.value })
-                  }
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  Nhập lại mật khẩu mới
-                </label>
-                <input
-                  type={showPass ? "text" : "password"}
-                  className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500 outline-none"
-                  value={passData.confirmPassword}
-                  onChange={(e) =>
-                    setPassData({
-                      ...passData,
-                      confirmPassword: e.target.value,
-                    })
-                  }
-                />
-              </div>
-
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="showPass"
-                  className="w-4 h-4 accent-green-600 cursor-pointer"
-                  checked={showPass}
-                  onChange={(e) => setShowPass(e.target.checked)}
-                />
-                <label
-                  htmlFor="showPass"
-                  className="text-sm text-gray-600 cursor-pointer"
-                >
-                  Hiển thị mật khẩu
-                </label>
-              </div>
-
-              <button
-                onClick={handleChangePassword}
-                className="w-full bg-green-600 text-white py-3 rounded-xl font-bold hover:bg-green-700 transition mt-4 shadow-lg hover:shadow-green-200"
-              >
-                Xác nhận đổi
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ChangePasswordModal
+        open={showPasswordModel}
+        onClose={() => setShowPasswordModel(false)}
+        passData={passData}
+        setPassData={setPassData}
+        showPass={showPass}
+        setShowPass={setShowPass}
+        onSubmit={handleChangePassword}
+      />
     </div>
   );
 }

@@ -1,4 +1,9 @@
 import {
+  getRequestActor,
+  getRequestUserId,
+  type AuthenticatedRequest,
+} from 'src/common/interfaces/request-actor.interface';
+import {
   Controller,
   Get,
   Put,
@@ -43,21 +48,28 @@ export class UsersController {
   @UseGuards(AuthenticationGuard, AuthorizationGuard)
   @Permissions([{ resource: Resource.users, actions: [Action.create] }])
   @Audit(Resource.users, Action.create)
-  createStaff(@Body() body: CreateStaffDto, @Req() req: any) {
-    return this.usersService.createStaff(body, req.user);
+  createStaff(@Body() body: CreateStaffDto, @Req() req: AuthenticatedRequest) {
+    return this.usersService.createStaff({ ...body }, getRequestActor(req));
   }
 
   @Put('profile')
   @UseGuards(AuthenticationGuard)
   @Audit(Resource.users, Action.update)
-  updateProfile(@Req() req: any, @Body() updateProfileDto: UpdateProfileDto) {
-    return this.usersService.update(req.userId, updateProfileDto, req.user);
+  updateProfile(
+    @Req() req: AuthenticatedRequest,
+    @Body() updateProfileDto: UpdateProfileDto,
+  ) {
+    return this.usersService.update(
+      getRequestUserId(req),
+      { ...updateProfileDto },
+      getRequestActor(req),
+    );
   }
 
   @Get('profile')
   @UseGuards(AuthenticationGuard)
-  getProfile(@Req() req: any) {
-    return this.usersService.findById(req.userId);
+  getProfile(@Req() req: AuthenticatedRequest) {
+    return this.usersService.findById(getRequestUserId(req));
   }
 
   @Put(':id/role')
@@ -67,9 +79,9 @@ export class UsersController {
   updateRole(
     @Param('id') id: string,
     @Body('role') roleId: string,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    return this.usersService.updateRole(id, roleId, req.user);
+    return this.usersService.updateRole(id, roleId, getRequestActor(req));
   }
 
   @Get('customers')
@@ -96,18 +108,21 @@ export class UsersController {
 
   @UseGuards(AuthenticationGuard)
   @Post('wishlist/:productId')
-  toggleWishlist(@Param('productId') productId: string, @Req() req: any) {
-    return this.usersService.toggleWishlist(req.user.userId, productId);
+  toggleWishlist(
+    @Param('productId') productId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.usersService.toggleWishlist(getRequestUserId(req), productId);
   }
 
   @UseGuards(AuthenticationGuard)
   @Get('wishlist')
   getWishlist(
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number = 1,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number = 10,
   ) {
-    return this.usersService.getWishlist(req.user.userId, page, limit);
+    return this.usersService.getWishlist(getRequestUserId(req), page, limit);
   }
 
   @Patch(':id/status')
@@ -117,9 +132,9 @@ export class UsersController {
   updateStatus(
     @Param('id') id: string,
     @Body('isActive', ParseBoolPipe) isActive: boolean,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    return this.usersService.updateStatus(id, isActive, req.user);
+    return this.usersService.updateStatus(id, isActive, getRequestActor(req));
   }
 
   @UseGuards(AuthenticationGuard, AuthorizationGuard)
@@ -136,16 +151,16 @@ export class UsersController {
   async updateUser(
     @Param('id') id: string,
     @Body() updateData: AdminUpdateUserDto,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    return this.usersService.update(id, updateData, req.user);
+    return this.usersService.update(id, { ...updateData }, getRequestActor(req));
   }
 
   @Delete(':id')
   @UseGuards(AuthenticationGuard, AuthorizationGuard)
   @Permissions([{ resource: Resource.users, actions: [Action.delete] }])
   @Audit(Resource.users, Action.delete)
-  remove(@Param('id') id: string, @Req() req: any) {
-    return this.usersService.remove(id, req.user);
+  remove(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    return this.usersService.remove(id, getRequestActor(req));
   }
 }

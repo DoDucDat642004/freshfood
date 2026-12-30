@@ -13,14 +13,14 @@ export class Coupon {
    * trim: true -> Cắt khoảng trắng thừa đầu đuôi.
    */
   @Prop({ required: true, uppercase: true, trim: true })
-  code: string;
+  code!: string;
 
   /**
    * Loại giảm giá.
    * Chỉ chấp nhận 2 giá trị: 'PERCENT' hoặc 'AMOUNT'.
    */
   @Prop({ type: String, required: true, enum: CouponType })
-  type: CouponType;
+  type!: CouponType;
 
   /**
    * Giá trị giảm.
@@ -28,7 +28,7 @@ export class Coupon {
    * Nếu type=AMOUNT: Giá trị này là VNĐ (VD: 50000).
    */
   @Prop({ required: true, min: 0 })
-  value: number;
+  value!: number;
 
   /**
    * Giới hạn số lần sử dụng.
@@ -36,7 +36,7 @@ export class Coupon {
    * > 0: Số lần tối đa mã này được phép dùng.
    */
   @Prop({ default: 0, min: 0 })
-  usageLimit: number;
+  usageLimit!: number;
 
   /**
    * Số lần đã sử dụng thực tế.
@@ -44,14 +44,14 @@ export class Coupon {
    * Logic check: if (usedCount >= usageLimit && usageLimit > 0) -> Hết lượt.
    */
   @Prop({ default: 0, min: 0 })
-  usedCount: number;
+  usedCount!: number;
 
   /**
    * Giá trị đơn hàng tối thiểu (VNĐ).
    * Ví dụ: 100000 -> Đơn từ 100k mới được dùng.
    */
   @Prop({ default: 0, min: 0 })
-  minOrderValue: number;
+  minOrderValue!: number;
 
   /**
    * Ngày hết hạn.
@@ -64,13 +64,13 @@ export class Coupon {
    * Admin có thể tắt mã này thủ công (isActive = false) ngay cả khi chưa hết hạn.
    */
   @Prop({ default: true })
-  isActive: boolean;
+  isActive!: boolean;
 
   /**
    * Xóa mềm
    */
   @Prop({ default: false })
-  isDeleted: boolean;
+  isDeleted!: boolean;
 }
 
 export const CouponSchema = SchemaFactory.createForClass(Coupon);

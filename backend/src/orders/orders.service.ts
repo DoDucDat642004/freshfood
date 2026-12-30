@@ -1,3 +1,6 @@
+import type { QueryFilter } from 'mongoose';
+import { getErrorCodeAndMessage, isMongoDuplicateKeyError, RequestActor } from 'src/common/interfaces/request-actor.interface';
+import { OrderItem } from './entities/order.entity';
 import {
   BadRequestException,
   forwardRef,
@@ -27,10 +30,10 @@ export class OrdersService {
     private couponsService: CouponsService,
   ) {}
 
-  private isTransactionUnsupportedError(err: any): boolean {
-    const msg = String(err?.message || '');
+  private isTransactionUnsupportedError(err: unknown): boolean {
+    const { code, message: msg } = getErrorCodeAndMessage(err);
     return (
-      err?.code === 20 ||
+      code === 20 ||
       msg.includes('Transaction numbers are only allowed on a replica set') ||
       msg.includes('transactions are not supported')
     );
@@ -38,7 +41,7 @@ export class OrdersService {
 
   async create(
     createOrderDto: CreateOrderDto,
-    actor: any,
+    actor: RequestActor,
     idempotencyKeyHeader?: string,
   ) {
     const { items, customerInfo, paymentMethod, couponCodes } = createOrderDto;
@@ -53,7 +56,7 @@ export class OrdersService {
     ).trim();
 
     if (idemKey && typeof this.orderModel.findOne === 'function') {
-      const existingQuery: Record<string, any> = { idempotencyKey: idemKey };
+      const existingQuery: QueryFilter<OrderDocument> = { idempotencyKey: idemKey };
       existingQuery.userId = actor?.userId ?? null;
       const existingOrder = await this.orderModel.findOne(existingQuery);
       if (existingOrder) {
@@ -73,9 +76,8 @@ export class OrdersService {
           session,
         ),
       );
-    } catch (error: any) {
-      // Resolve a concurrent duplicate only after the losing transaction aborts.
-      if (error?.code === 11000 && idemKey) {
+    } catch (error: unknown) {
+      if (isMongoDuplicateKeyError(error) && idemKey) {
         const existing = await this.orderModel.findOne({
           idempotencyKey: idemKey,
           userId: actor?.userId ?? null,
@@ -104,12 +106,12 @@ export class OrdersService {
     customerInfo: CreateOrderDto['customerInfo'],
     paymentMethod: string,
     couponCodes: string[] | undefined,
-    actor: any,
+    actor: RequestActor,
     idempotencyKey: string | undefined,
     session: ClientSession,
   ) {
     let subTotal = 0;
-    const orderItems: any[] = [];
+    const orderItems: OrderItem[] = [];
     const orderId = new Types.ObjectId();
     const normalizedActor = {
       userId: actor?.userId || 'Unknown',
@@ -212,9 +214,9 @@ export class OrdersService {
     const paymentStatus =
       finalTotal === 0 ? PaymentStatus.PAID : PaymentStatus.UNPAID;
 
-    const orderDoc: Record<string, any> = {
+    const orderDoc = {
       _id: orderId,
-      userId: (actor?.userId || undefined) as any,
+      userId: actor?.userId || undefined,
       idempotencyKey,
       customerInfo,
       items: orderItems,
@@ -226,7 +228,7 @@ export class OrdersService {
           status,
           timestamp: new Date(),
           note: 'Đơn hàng mới được khởi tạo',
-          updatedBy: (actor?.userId || undefined) as any,
+          updatedBy: actor?.userId || undefined,
         },
       ],
       subTotal,
@@ -236,7 +238,7 @@ export class OrdersService {
       totalAmount: finalTotal,
     };
 
-    const [created] = await this.orderModel.create([orderDoc as any], {
+    const [created] = await this.orderModel.create([orderDoc], {
       session,
     });
     return created;
@@ -249,14 +251,14 @@ export class OrdersService {
   }
 
   async findAll(page: number = 1, limit: number = 10, keyword?: string) {
-    const filter: any = {};
+    const filter: QueryFilter<OrderDocument> = {};
 
     if (keyword && keyword.trim() !== '') {
       const trimmed = keyword.trim();
       const regex = new RegExp(escapeRegex(trimmed), 'i');
       const numKeyword = Number(trimmed);
 
-      const orQuery: any[] = [
+      const orQuery: QueryFilter<OrderDocument>[] = [
         { 'customerInfo.name': regex },
         { 'customerInfo.phone': regex },
         { 'customerInfo.address.city': regex },
@@ -306,7 +308,7 @@ export class OrdersService {
     return this.orderModel.find({ userId }).sort({ createdAt: -1 }).exec();
   }
 
-  async updateStatus(id: string, status: string, actor: any) {
+  async updateStatus(id: string, status: string, actor: RequestActor) {
     if (status === OrderStatus.CANCELLED)
       return this.adminCancelOrder(id, actor);
     if (!Object.values(OrderStatus).includes(status as OrderStatus)) {
@@ -339,17 +341,17 @@ export class OrdersService {
     };
   }
 
-  async cancelOrder(orderId: string, actor: any) {
+  async cancelOrder(orderId: string, actor: RequestActor) {
     if (!actor?.userId)
       throw new BadRequestException('Thiếu thông tin khách hàng');
     return this.cancelInTransaction(orderId, actor, false);
   }
 
-  async adminCancelOrder(orderId: string, actor: any) {
+  async adminCancelOrder(orderId: string, actor: RequestActor) {
     return this.cancelInTransaction(orderId, actor, true);
   }
 
-  private cancelInTransaction(orderId: string, actor: any, admin: boolean) {
+  private cancelInTransaction(orderId: string, actor: RequestActor, admin: boolean) {
     return this.inTransaction(async (session) => {
       const reason = admin ? 'Admin hủy đơn' : 'Khách hàng tự hủy';
       const oldOrder = await this.orderModel
@@ -422,7 +424,7 @@ export class OrdersService {
     return this.orderModel.find({ userId }).sort({ createdAt: -1 }).exec();
   }
 
-  async updatePaymentStatus(id: string, paymentStatus: string, _actor: any) {
+  async updatePaymentStatus(id: string, paymentStatus: string, _actor: RequestActor) {
     const oldOrder = await this.orderModel.findById(id).lean();
     if (!oldOrder) throw new BadRequestException('Đơn hàng không tồn tại');
 

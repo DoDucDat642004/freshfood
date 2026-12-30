@@ -12,20 +12,20 @@ export class AuditLog {
    * Index: Giúp Admin lọc nhanh các hành động nguy hiểm (như DELETE).
    */
   @Prop({ required: true, index: true })
-  action: string;
+  action!: string;
 
   /**
    * Tên tài nguyên bị tác động.
    * Ví dụ: 'Product', 'Order', 'User', 'Category'.
    */
   @Prop({ required: true })
-  resource: string;
+  resource!: string;
 
   /**
    * ID của đối tượng bị tác động.
    */
   @Prop({ type: Types.ObjectId, required: true })
-  resourceId: Types.ObjectId;
+  resourceId!: Types.ObjectId;
 
   /**
    * Người thực hiện hành động.
@@ -33,21 +33,21 @@ export class AuditLog {
    * Index: Để tra cứu "Nhân viên A đã làm gì?".
    */
   @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
-  performedBy: User | Types.ObjectId;
+  performedBy!: User | Types.ObjectId;
 
   /**
    * Dữ liệu cũ trước khi thay đổi.
    * Thường dùng cho hành động UPDATE hoặc DELETE.
    */
   @Prop({ type: Object, required: false })
-  oldValue?: Record<string, any>;
+  oldValue?: Record<string, unknown>;
 
   /**
    * Dữ liệu mới sau khi thay đổi.
    * Thường dùng cho hành động CREATE hoặc UPDATE.
    */
   @Prop({ type: Object, required: false })
-  newValue?: Record<string, any>;
+  newValue?: Record<string, unknown>;
 
   /**
    * Địa chỉ IP của người dùng khi gửi request.
@@ -72,13 +72,10 @@ export class AuditLog {
 
 export const AuditLogSchema = SchemaFactory.createForClass(AuditLog);
 
-// 1. Index kép: Tìm lịch sử của MỘT đối tượng cụ thể.
 // VD: Xem lịch sử sửa đổi của Đơn hàng #123.
 AuditLogSchema.index({ resource: 1, resourceId: 1 });
 
-// 2. Index kép: Xem hoạt động của MỘT nhân viên, sắp xếp mới nhất.
 // VD: Hôm nay nhân viên A đã làm những gì?
 AuditLogSchema.index({ performedBy: 1, createdAt: -1 });
 
-// 3. Index đơn: Sắp xếp thời gian (Để Admin xem Log toàn hệ thống).
 AuditLogSchema.index({ createdAt: -1 });

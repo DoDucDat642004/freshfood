@@ -1,3 +1,4 @@
+import type { QueryFilter } from 'mongoose';
 import { escapeRegex } from '../common/utils/regex.util';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { MailService } from 'src/mail/mail.service';
@@ -18,10 +19,10 @@ export class ContactService {
    * createContactDto dữ liệu từ form (dto)
    * userId ID người gửi (nếu đã đăng nhập), có thể null
    */
-  async create(createContactDto: CreateContactDto, userId: string) {
+  async create(createContactDto: CreateContactDto, userId?: string | null) {
     return this.contactModel.create({
       ...createContactDto,
-      customerId: userId, // Liên kết với user nếu có
+      customerId: userId ?? undefined, // Liên kết với user nếu có
     });
   }
 
@@ -29,18 +30,16 @@ export class ContactService {
    * Lấy danh sách contact có phân trang và tìm kiếm
    */
   async findAll(page: number, limit: number, keyword: string) {
-    // 1. Tính toán vị trí bắt đầu (Pagination Logic)
     const skip = (page - 1) * limit;
 
-    // 2. Xây dựng bộ lọc (Dynamic Filter)
-    const filter: any = {};
+    const filter: QueryFilter<ContactDocument> = {};
 
     if (keyword && keyword.trim() !== '') {
       // Tạo Regex: 'i' nghĩa là không phân biệt hoa thường (Case-insensitive)
       const regex = new RegExp(escapeRegex(keyword.trim()), 'i');
 
       // Tìm kiếm trên nhiều trường Text cùng lúc ($or)
-      const orQuery: any[] = [
+      const orQuery: QueryFilter<ContactDocument>[] = [
         { name: regex }, // Tên khách
         { email: regex }, // Email khách
         { subject: regex }, // Tiêu đề
@@ -57,7 +56,6 @@ export class ContactService {
       filter.$or = orQuery;
     }
 
-    // 3. Thực thi Query song song (Promise.all) để tối ưu hiệu năng
     // Query 1: Lấy dữ liệu (Data)
     // Query 2: Đếm tổng số bản ghi (Total)
     const [data, total] = await Promise.all([
@@ -72,7 +70,6 @@ export class ContactService {
       this.contactModel.countDocuments(filter),
     ]);
 
-    // 4. Trả về format chuẩn cho Frontend
     return {
       data,
       total,
@@ -92,7 +89,6 @@ export class ContactService {
     if (!contact)
       throw new NotFoundException('Không tìm thấy tin nhắn liên hệ');
 
-    // Bước 1: Gửi mail (Quan trọng: Nếu gửi mail lỗi thì có nên update DB không?
     // Ở đây ta await, nếu lỗi sẽ throw exception và dừng luôn, không update DB -> An toàn)
     await this.mailService.sendContactReply(
       contact.email,
@@ -101,7 +97,6 @@ export class ContactService {
       replyContent, // Nội dung admin trả lời
     );
 
-    // Bước 2: Cập nhật thông tin vào Database
     contact.status = 'REPLIED'; // Đổi trạng thái
     contact.replyMessage = replyContent;
     contact.repliedAt = new Date();

@@ -1,8 +1,8 @@
 "use client";
+import { getRefName, PopulatedRef } from "@/lib/type-utils";
 
 import Link from "next/link";
 
-// 1. Icons & UI Components
 import { Trash2, Minus, Plus, ArrowRight, ShoppingBag } from "lucide-react";
 import RevealOnScroll from "@/app/components/ui/RevealOnScroll";
 import { useCart } from "@/contexts/CartContext";
@@ -13,19 +13,16 @@ const BASE_SHIPPING_FEE = 30000; // Phí ship cơ bản
 export default function CartPage() {
   const { cart, removeFromCart, updateQuantity, totalPrice } = useCart();
 
-  // 1. Tính phí ship
   const shippingFee = totalPrice >= FREESHIP_THRESHOLD ? 0 : BASE_SHIPPING_FEE;
 
-  // 2. Tính tiền cần mua thêm để freeship (dùng cho Progress Bar)
   const moneyToFreeship = Math.max(0, FREESHIP_THRESHOLD - totalPrice);
 
-  // 3. Tính % tiến độ Freeship (Max 100%)
   const freeshipProgress = Math.min(
     100,
     (totalPrice / FREESHIP_THRESHOLD) * 100
   );
 
-  const renderItemImage = (item: any) => {
+  const renderItemImage = (item: { image?: string; name?: string }) => {
     const isValidUrl =
       item.image &&
       (item.image.startsWith("http") || item.image.startsWith("data:"));
@@ -99,7 +96,7 @@ export default function CartPage() {
                         {/* Category Name */}
                         <p className="text-xs text-green-600 font-bold uppercase">
                           {typeof item.category === "object"
-                            ? (item.category as any).name
+                            ? getRefName(item.category as PopulatedRef)
                             : item.category}
                         </p>
                         <h3 className="font-bold text-slate-800 text-lg line-clamp-1">

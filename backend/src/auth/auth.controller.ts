@@ -15,10 +15,11 @@ import { ChangePasswordDto } from './dtos/change-password.dto';
 import { ForgotPasswordDto } from './dtos/forgot-password.dto';
 import { ResetPasswordDto } from './dtos/reset-password.dto';
 import { AuthenticationGuard } from 'src/guards/authentication.guard';
-import { AuditInterceptor } from 'src/common/interceptors/audit.interceptor'; // Import Audit
+import { AuditInterceptor } from 'src/common/interceptors/audit.interceptor';
 import { Audit } from 'src/common/decorators/audit.decorator';
 import { Action } from 'src/roles/enums/action.enum';
 import { Resource } from 'src/roles/enums/resource.enum';
+import { getRequestUserId, type AuthenticatedRequest } from 'src/common/interfaces/request-actor.interface';
 
 @Controller('auth')
 @UseInterceptors(AuditInterceptor)
@@ -62,10 +63,10 @@ export class AuthController {
   @Audit(Resource.users, Action.update)
   async changePassword(
     @Body() changePasswordDto: ChangePasswordDto,
-    @Req() req,
+    @Req() req: AuthenticatedRequest,
   ) {
     return this.authService.changePassword(
-      req.userId,
+      getRequestUserId(req),
       changePasswordDto.oldPassword,
       changePasswordDto.newPassword,
     );

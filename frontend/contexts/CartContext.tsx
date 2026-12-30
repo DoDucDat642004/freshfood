@@ -1,4 +1,5 @@
 "use client";
+import { Product } from "@/services/product.service";
 
 import React, {
   createContext,
@@ -20,7 +21,7 @@ type CartItem = {
 
 type CartContextType = {
   cart: CartItem[];
-  addToCart: (product: any, quantity?: number) => void;
+  addToCart: (product: Partial<Product> & { _id: string; id?: string; image?: string; quantity?: number; name: string; price: number }, quantity?: number) => void;
   removeFromCart: (id: string) => void;
   updateQuantity: (id: string, type: "inc" | "dec") => void;
   clearCart: () => void;
@@ -39,9 +40,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   // Flag kiểm tra xem đã load xong dữ liệu từ LocalStorage (Tránh ghi đè khi chưa load)
   const [isInitialized, setIsInitialized] = useState(false);
 
-  // 1. Load Cart (Chỉ chạy 1 lần khi mount)
   useEffect(() => {
-    if (typeof window !== "undefined") {
+    if (typeof window === "undefined") return;
+    const frame = window.requestAnimationFrame(() => {
       const savedCart = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (savedCart) {
         try {
@@ -52,10 +53,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }
       }
       setIsInitialized(true);
-    }
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  // 2. Save Cart (Chỉ lưu khi cart thay đổi VÀ đã khởi tạo xong)
   useEffect(() => {
     if (isInitialized) {
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(cart));
@@ -63,7 +64,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [cart, isInitialized]);
 
   // Thêm sản phẩm vào giỏ
-  const addToCart = (product: any, qty = 1) => {
+  const addToCart = (product: Partial<Product> & { _id: string; id?: string; image?: string; quantity?: number; name: string; price: number }, qty = 1) => {
     const categoryName =
       product.category && typeof product.category === "object"
         ? product.category.name

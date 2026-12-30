@@ -1,4 +1,5 @@
 "use client";
+import { getApiErrorMessage } from "@/lib/type-utils";
 
 import React, { useState, useEffect } from "react";
 import {
@@ -31,7 +32,7 @@ const INITIAL_FORM_STATE = {
 };
 
 export default function AdminCouponsPage() {
-  const [coupons, setCoupons] = useState<any[]>([]);
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [showForm, setShowForm] = useState(false);
@@ -71,7 +72,7 @@ export default function AdminCouponsPage() {
     loadCoupons();
   }, [page, searchQuery]);
 
-  const handleEdit = (coupon: any) => {
+  const handleEdit = (coupon: Coupon) => {
     setIsEditing(true);
     setCurrentId(coupon._id);
 
@@ -81,7 +82,7 @@ export default function AdminCouponsPage() {
       value: coupon.value,
       minOrderValue: coupon.minOrderValue || 0,
       expiryDate: formatDateForInput(coupon.expiryDate),
-      usageLimit: coupon.usageLimit,
+      usageLimit: coupon.usageLimit ?? 100,
       isActive: coupon.isActive,
     });
 
@@ -126,10 +127,8 @@ export default function AdminCouponsPage() {
       }
       resetForm();
       loadCoupons();
-    } catch (e: any) {
-      const msg =
-        e.response?.data?.message || "Có lỗi xảy ra (Mã có thể đã tồn tại)";
-      toast.error(Array.isArray(msg) ? msg[0] : msg);
+    } catch (e: unknown) {
+      toast.error(getApiErrorMessage(e, "Có lỗi xảy ra (Mã có thể đã tồn tại)"));
     }
   };
 
@@ -145,7 +144,7 @@ export default function AdminCouponsPage() {
     }
   };
 
-  const handleToggleStatus = async (coupon: any) => {
+  const handleToggleStatus = async (coupon: Coupon) => {
     try {
       await couponService.updateActive(coupon._id, !coupon.isActive);
       toast.success(coupon.isActive ? "Đã khóa mã" : "Đã kích hoạt mã");
@@ -395,7 +394,7 @@ export default function AdminCouponsPage() {
             const isExpired =
               c.expiryDate && new Date() > new Date(c.expiryDate);
             const isOutOfStock =
-              c.usageLimit > 0 && c.usedCount >= c.usageLimit;
+              (c.usageLimit ?? 0) > 0 && (c.usedCount ?? 0) >= (c.usageLimit ?? 0);
 
             // Xác định style class
             let cardClass =

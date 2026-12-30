@@ -1,10 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import type { Product } from "@/services/product.service";
+import type { Product, Nutrition } from "@/services/product.service";
 import type { Category } from "@/services/category.service";
 import type { Supplier } from "@/services/supplier.service";
-// 1. Icons
 import {
   X,
   Plus,
@@ -80,10 +79,8 @@ export default function ProductForm({
   updateNutritionRow,
   removeNutritionRow,
 }: ProductFormProps) {
-  // 1. State quản lý Tab
   const [activeTab, setActiveTab] = useState("general");
 
-  // 2. Cấu hình danh sách Tab
   const tabs = [
     { id: "general", label: "Thông tin chung", icon: Info },
     { id: "pricing", label: "Giá & Kho", icon: DollarSign },
@@ -387,7 +384,7 @@ export default function ProductForm({
                     </div>
 
                     <div className="space-y-2">
-                      {formData.nutrition?.map((item: any, idx: number) => (
+                      {formData.nutrition?.map((item: Nutrition, idx: number) => (
                         <div key={idx} className="flex gap-3 group">
                           <input
                             type="text"

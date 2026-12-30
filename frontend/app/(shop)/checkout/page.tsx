@@ -54,116 +54,10 @@ interface CheckoutFormData {
   note?: string;
 }
 
-const BankTransferModal = ({
-  order,
-  onClose,
-  onSuccess,
-}: {
-  order: any;
-  onClose: () => void;
-  onSuccess: () => void;
-}) => {
-  const router = useRouter();
-
-  if (!order) return null;
-
-  // Cấu hình nội dung QR
-  const amount = order.totalAmount;
-  const content = `THANHTOAN ${order._id.slice(-6).toUpperCase()}`;
-  const qrUrl = `https://img.vietqr.io/image/${BANK_INFO.BANK_ID}-${
-    BANK_INFO.ACCOUNT_NO
-  }-${
-    BANK_INFO.TEMPLATE
-  }.png?amount=${amount}&addInfo=${content}&accountName=${encodeURIComponent(
-    BANK_INFO.ACCOUNT_NAME
-  )}`;
-
-  // Polling: Kiểm tra trạng thái đơn hàng mỗi 3s
-  useEffect(() => {
-    const interval = setInterval(async () => {
-      try {
-        const res = await orderService.getOrderById(order._id);
-        if (res.status === "CONFIRMED" || res.status === "PAID") {
-          toast.success("Thanh toán thành công!");
-          clearInterval(interval);
-
-          onSuccess();
-
-          router.push(`/thank-you?orderId=${order._id}`);
-        }
-      } catch (e) {
-        toast.error("Lỗi thanh toán!");
-      }
-    }, 3000);
-    return () => clearInterval(interval);
-  }, [order._id, router, onSuccess]);
-
-  // Copy nội dung chuyển khoản
-  const handleCopy = () => {
-    copy(content);
-    toast.success("Đã sao chép nội dung chuyển khoản");
-  };
-
-  return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl relative">
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition"
-        >
-          <X size={20} />
-        </button>
-
-        <div className="text-center mb-6">
-          <h3 className="text-xl font-bold text-green-700 flex items-center justify-center gap-2">
-            <QrCode /> Quét mã để thanh toán
-          </h3>
-          <p className="text-sm text-gray-500 mt-1">
-            Hệ thống sẽ tự động duyệt sau khi nhận tiền.
-          </p>
-        </div>
-
-        <div className="bg-gray-100 p-4 rounded-xl mb-6 flex justify-center">
-          <img
-            src={qrUrl}
-            alt="QR Code"
-            className="w-full h-auto rounded-lg mix-blend-multiply"
-          />
-        </div>
-
-        <div className="space-y-4 text-sm">
-          <div className="flex justify-between items-center bg-gray-50 p-3 rounded-lg">
-            <span className="text-gray-600">Số tiền:</span>
-            <span className="font-bold text-red-600 text-lg">
-              {amount.toLocaleString()}đ
-            </span>
-          </div>
-          <div className="bg-blue-50 p-3 rounded-lg border border-blue-100">
-            <div className="flex justify-between items-center mb-1">
-              <span className="text-gray-600">Nội dung CK:</span>
-              <button
-                onClick={handleCopy}
-                className="text-blue-600 text-xs font-bold hover:underline flex gap-1 items-center"
-              >
-                <Copy size={12} /> Copy
-              </button>
-            </div>
-            <div className="font-mono font-bold text-slate-800 text-center text-lg tracking-wider">
-              {content}
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-6 text-center">
-          <div className="flex items-center justify-center gap-2 text-green-600 text-sm font-medium animate-pulse">
-            <Loader2 className="animate-spin w-4 h-4" /> Đang chờ xác nhận thanh
-            toán...
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
+import { BankTransferModal } from "./BankTransferModal";
+import { CheckoutOrderSummary } from "./CheckoutOrderSummary";
+import { Order } from "@/services/order.service";
+import { getApiErrorMessage } from "@/lib/type-utils";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -174,7 +68,7 @@ export default function CheckoutPage() {
 
   // Modal State
   const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [currentOrder, setCurrentOrder] = useState<any>(null);
+  const [currentOrder, setCurrentOrder] = useState<Order | null>(null);
 
   // Address Location State
   const [provinces, setProvinces] = useState<Location[]>([]);
@@ -203,7 +97,6 @@ export default function CheckoutPage() {
     formState: { errors },
   } = useForm<CheckoutFormData>();
 
-  // 1. Load danh sách Tỉnh/Thành phố khi mount
   useEffect(() => {
     const fetchProvinces = async () => {
       try {
@@ -216,11 +109,9 @@ export default function CheckoutPage() {
     fetchProvinces();
   }, []);
 
-  // 2. Load user profile to fill form
   // Hàm này phức tạp vì phải load tuần tự: Tỉnh -> Huyện -> Xã
   const loadAddressFromProfile = async (addressStr: string) => {
     try {
-      // 1. Parse chuỗi địa chỉ: "Số nhà, Xã A, Huyện B, Tỉnh C"
       const parts = addressStr.split(",").map((p) => p.trim());
 
       // Nếu không đủ 4 phần, chỉ điền số nhà
@@ -236,21 +127,19 @@ export default function CheckoutPage() {
 
       setValue("street", street);
 
-      // 2. Tìm ID Tỉnh
       // Gọi API lấy danh sách tỉnh (nếu chưa có) hoặc dùng state provinces hiện tại
       const resP = await axios.get("https://esgoo.net/api-tinhthanh/1/0.htm");
       const listProvinces = resP.data.data || [];
       setProvinces(listProvinces);
 
       const foundCity = listProvinces.find(
-        (p: any) => p.name === cityName || p.name.includes(cityName)
+        (p: Location) => p.name === cityName || p.name.includes(cityName)
       );
       if (!foundCity) return; // Không tìm thấy tỉnh, dừng
 
       setSelectedProvinceId(foundCity.id);
       setValue("cityName", foundCity.name);
 
-      // 3. Load Huyện theo ID Tỉnh vừa tìm
       const resD = await axios.get(
         `https://esgoo.net/api-tinhthanh/2/${foundCity.id}.htm`
       );
@@ -258,14 +147,13 @@ export default function CheckoutPage() {
       setDistricts(listDistricts);
 
       const foundDistrict = listDistricts.find(
-        (d: any) => d.name === districtName || d.name.includes(districtName)
+        (d: Location) => d.name === districtName || d.name.includes(districtName)
       );
       if (!foundDistrict) return;
 
       setSelectedDistrictId(foundDistrict.id);
       setValue("districtName", foundDistrict.name);
 
-      // 4. Load Xã theo ID Huyện vừa tìm
       const resW = await axios.get(
         `https://esgoo.net/api-tinhthanh/3/${foundDistrict.id}.htm`
       );
@@ -273,7 +161,7 @@ export default function CheckoutPage() {
       setWards(listWards);
 
       const foundWard = listWards.find(
-        (w: any) => w.name === wardName || w.name.includes(wardName)
+        (w: Location) => w.name === wardName || w.name.includes(wardName)
       );
       if (foundWard) {
         setSelectedWardId(foundWard.id);
@@ -321,7 +209,6 @@ export default function CheckoutPage() {
     init();
   }, [setValue]);
 
-  // 3. Redirect nếu giỏ hàng trống
   useEffect(() => {
     // Nếu giỏ hàng trống vì thanh toán thành công thì không chuyển sang page products
     if (cart.length === 0 && !showPaymentModal && !isSuccess && !currentOrder) {
@@ -329,7 +216,6 @@ export default function CheckoutPage() {
     }
   }, [cart, router, showPaymentModal, isSuccess]);
 
-  // 4. Tính toán tổng tiền giảm giá (Discount)
   useEffect(() => {
     let discountAmount = 0;
 
@@ -449,8 +335,8 @@ export default function CheckoutPage() {
       setAppliedCoupons((prev) => [...prev, coupon]);
       setCouponInput("");
       toast.success("Áp dụng mã thành công!");
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || "Mã không hợp lệ");
+    } catch (err: unknown) {
+      toast.error(getApiErrorMessage(err, "Mã không hợp lệ"));
     }
   };
 
@@ -520,11 +406,9 @@ export default function CheckoutPage() {
         toast.success("Đặt hàng thành công!");
         router.push(`/thank-you?orderId=${res._id}`);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Lỗi đặt hàng:", error);
-      toast.error(
-        error.response?.data?.message || "Đặt hàng thất bại. Vui lòng thử lại."
-      );
+      toast.error(getApiErrorMessage(error, "Đặt hàng thất bại, vui lòng thử lại"));
     } finally {
       setIsProcessing(false);
     }
@@ -784,175 +668,19 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* === CỘT PHẢI: TÓM TẮT ĐƠN HÀNG === */}
-          <div className="lg:w-1/3 animate-fade-up">
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 sticky top-24">
-              <h3 className="text-lg font-bold border-b border-gray-100 pb-4 mb-4">
-                Đơn hàng ({cart.length} món)
-              </h3>
-
-              {/* List Sản phẩm */}
-              <div className="space-y-4 max-h-60 overflow-y-auto pr-2 mb-4 custom-scrollbar">
-                {cart.map((item) => (
-                  <div key={item.id} className="flex gap-3">
-                    <div className="w-14 h-14 bg-gray-50 rounded-lg flex items-center justify-center text-xl shrink-0 overflow-hidden border border-gray-200">
-                      {item.image ? (
-                        <img
-                          src={item.image}
-                          className="w-full h-full object-contain p-1"
-                          alt={item.name}
-                        />
-                      ) : (
-                        <span>📦</span>
-                      )}
-                    </div>
-                    <div className="flex-1">
-                      <h4 className="font-bold text-sm line-clamp-1">
-                        {item.name}
-                      </h4>
-                      <div className="flex justify-between text-xs text-gray-500 mt-1">
-                        <span>SL: {item.quantity}</span>
-                        <span>
-                          {(item.price * item.quantity).toLocaleString()}đ
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Chi phí */}
-              <div className="border-t border-gray-100 pt-4 space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Tạm tính</span>
-                  <span className="font-bold">
-                    {totalPrice.toLocaleString()}đ
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Phí vận chuyển</span>
-                  <span
-                    className={
-                      shippingFee === 0
-                        ? "text-green-600 font-bold"
-                        : "font-medium"
-                    }
-                  >
-                    {shippingFee === 0
-                      ? "Miễn phí"
-                      : `${shippingFee.toLocaleString()}đ`}
-                  </span>
-                </div>
-                {shippingFee > 0 && (
-                  <div className="text-xs text-orange-500 italic mt-1">
-                    Mua thêm{" "}
-                    {(FREE_SHIP_THRESHOLD - totalPrice).toLocaleString()}đ để
-                    được Freeship!
-                  </div>
-                )}
-
-                {/* Section Coupon */}
-                <div className="mb-4 mt-4">
-                  <div className="flex gap-2 mb-2">
-                    <input
-                      type="text"
-                      placeholder="Nhập mã giảm giá"
-                      className="border rounded-lg px-3 py-2 w-full uppercase"
-                      value={couponInput}
-                      onChange={(e) => setCouponInput(e.target.value)}
-                      onKeyDown={(e) =>
-                        e.key === "Enter" &&
-                        (e.preventDefault(), handleAddCoupon())
-                      }
-                    />
-                    <button
-                      type="button"
-                      onClick={handleAddCoupon}
-                      className="bg-slate-800 text-white px-4 rounded-lg font-bold whitespace-nowrap hover:bg-slate-700 transition"
-                    >
-                      Áp dụng
-                    </button>
-                  </div>
-
-                  {/* List Mã đã áp dụng */}
-                  {appliedCoupons.length > 0 && (
-                    <div className="flex flex-col gap-2">
-                      {appliedCoupons.map((coupon) => {
-                        const isValid =
-                          totalPrice >= (coupon.minOrderValue || 0);
-                        return (
-                          <div
-                            key={coupon.code}
-                            className={`flex items-center justify-between px-2 py-1 rounded-md text-xs font-bold border ${
-                              isValid
-                                ? "bg-green-50 text-green-700 border-green-200"
-                                : "bg-red-50 text-red-600 border-red-200"
-                            }`}
-                          >
-                            <div className="flex items-center gap-1">
-                              <Tag size={12} /> {coupon.code}
-                              {!isValid && (
-                                <span className="text-[10px] font-normal italic ml-1">
-                                  (Chưa đủ điều kiện)
-                                </span>
-                              )}
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveCoupon(coupon.code)}
-                              className="hover:text-red-500 ml-1"
-                            >
-                              <X size={12} />
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-
-                {/* Tổng thanh toán */}
-                <div className="border-t border-gray-100 mt-4 pt-4 space-y-2 text-sm">
-                  {totalDiscount > 0 && (
-                    <div className="flex justify-between text-green-600 font-bold">
-                      <span>Giảm giá</span>
-                      <span>-{totalDiscount.toLocaleString()}đ</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between text-xl font-bold text-slate-900 pt-2 border-t border-gray-50 mt-2">
-                    <span>Tổng cộng</span>
-                    <span>
-                      {(
-                        totalPrice +
-                        shippingFee -
-                        totalDiscount
-                      ).toLocaleString()}
-                      đ
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Nút Đặt hàng */}
-              <button
-                type="submit"
-                disabled={isProcessing}
-                className="w-full mt-6 bg-slate-900 hover:bg-green-600 text-white py-4 rounded-xl font-bold transition flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed transform hover:scale-[1.02] shadow-lg"
-              >
-                {isProcessing ? (
-                  <Loader2 className="animate-spin" />
-                ) : (
-                  <CheckCircle />
-                )}
-                {isProcessing ? "Đang xử lý..." : "Đặt Hàng Ngay"}
-              </button>
-
-              <p className="text-xs text-center text-gray-400 mt-4">
-                Bằng cách đặt hàng, bạn đồng ý với điều khoản sử dụng của
-                FreshFood.
-              </p>
-            </div>
-          </div>
+          <CheckoutOrderSummary
+            cart={cart}
+            totalPrice={totalPrice}
+            shippingFee={shippingFee}
+            freeShipThreshold={FREE_SHIP_THRESHOLD}
+            couponInput={couponInput}
+            setCouponInput={setCouponInput}
+            handleAddCoupon={handleAddCoupon}
+            appliedCoupons={appliedCoupons}
+            handleRemoveCoupon={handleRemoveCoupon}
+            totalDiscount={totalDiscount}
+            isProcessing={isProcessing}
+          />
         </form>
 
         {/* Danh sách Coupon */}

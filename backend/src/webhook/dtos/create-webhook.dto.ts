@@ -30,7 +30,7 @@ export class WebhookDto {
   transferType?: string;
 
   @IsOptional() // subAccount có thể là null
-  subAccount?: any;
+  subAccount?: string | null;
 
   @IsString()
   @IsOptional()

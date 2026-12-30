@@ -9,20 +9,20 @@ import {
 export class CreateContactDto {
   @IsNotEmpty({ message: 'Tên không được để trống' })
   @IsString()
-  name: string;
+  name!: string;
 
   @IsNotEmpty({ message: 'Email không được để trống' })
   @IsEmail({}, { message: 'Email không đúng định dạng' })
-  email: string;
+  email!: string;
 
   @IsNotEmpty({ message: 'Tiêu đề không được để trống' })
   @IsString()
   @MaxLength(200, { message: 'Tiêu đề không quá 200 ký tự' })
-  subject: string;
+  subject!: string;
 
   @IsNotEmpty({ message: 'Nội dung không được để trống' })
   @IsString()
-  message: string;
+  message!: string;
 
   // customerId lấy từ Token (req.user)
   @IsOptional()

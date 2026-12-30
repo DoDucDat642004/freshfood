@@ -14,7 +14,7 @@ export class ChatService {
         this.httpService.post(url, { question }),
       );
       return response.data; // { answer: "..." , context_used: "..."}
-    } catch (error) {
+    } catch {
       return { answer: 'Hệ thống AI đang bảo trì, vui lòng thử lại sau!' };
     }
   }

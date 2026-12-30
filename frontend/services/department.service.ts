@@ -55,7 +55,7 @@ export const departmentService = {
    */
   update: async (id: string, data: Partial<DepartmentPayload>) => {
     // Đảm bảo không gửi _id trong body update để tránh lỗi
-    const { ...payload } = data as any;
+    const payload: Record<string, unknown> = { ...data };
     delete payload._id;
 
     const res = await api.put(`/departments/${id}`, payload);

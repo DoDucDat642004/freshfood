@@ -10,8 +10,8 @@ export interface AuditLog {
     _id: string;
     email: string;
   };
-  oldValue?: any; // Dữ liệu cũ
-  newValue?: any; // Dữ liệu mới
+  oldValue?: Record<string, unknown>; // Dữ liệu cũ
+  newValue?: Record<string, unknown>; // Dữ liệu mới
   createdAt: string;
 }
 

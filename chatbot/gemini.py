@@ -201,7 +201,7 @@ def _restore_index(documents: list[str], dimension: int):
         if index.ntotal == len(documents) and index.d == dimension:
             return index
     except FileNotFoundError:
-        pass
+        return None
     except (OSError, ValueError, RuntimeError) as exc:
         logger.warning("Rebuilding unreadable cache: %s", exc)
     return None

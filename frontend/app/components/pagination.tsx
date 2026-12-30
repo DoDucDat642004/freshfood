@@ -32,9 +32,6 @@ export default function Pagination({
   // Lấy style dựa trên variant
   const theme = VARIANTS[variant] || VARIANTS.admin;
 
-  // Nếu chỉ có 1 trang thì không cần hiển thị phân trang
-  if (totalPages <= 1) return null;
-
   // Sử dụng useMemo để không tính toán lại mỗi lần render nếu props không đổi
   const pageList = useMemo(() => {
     // Trường hợp ít trang: Hiển thị hết (1, 2, 3, 4, 5, 6, 7)
@@ -80,6 +77,8 @@ export default function Pagination({
 
     return [];
   }, [page, totalPages]);
+
+  if (totalPages <= 1) return null;
 
   return (
     <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mt-8 pt-6 border-t border-gray-100 animate-fade-in">

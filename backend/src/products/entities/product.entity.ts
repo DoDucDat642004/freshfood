@@ -11,8 +11,8 @@ export type ProductDocument = Product & Document;
  */
 @Schema({ _id: false })
 class Nutrition {
-  @Prop() label: string; // VD: "Calo"
-  @Prop() value: string; // VD: "32 kcal"
+  @Prop() label!: string; // VD: "Calo"
+  @Prop() value!: string; // VD: "32 kcal"
 }
 
 /**
@@ -24,16 +24,16 @@ export class Product {
 
   // trim: true -> Tự động cắt khoảng trắng đầu cuối (VD: " Tao " -> "Tao")
   @Prop({ required: true, trim: true })
-  name: string;
+  name!: string;
 
   // unique: true -> Đảm bảo đường dẫn là duy nhất, tốt cho SEO
   // lowercase: true -> Tự động chuyển về chữ thường
   @Prop({ required: true, unique: true, lowercase: true, trim: true })
-  slug: string;
+  slug!: string;
 
   // SKU phải duy nhất để quản lý kho không bị nhầm lẫn
   @Prop({ required: true, unique: true })
-  sku: string;
+  sku!: string;
 
   /**
    * LIÊN KẾT BẢNG (RELATIONSHIP)
@@ -41,67 +41,67 @@ export class Product {
    * ref: 'Category' -> Tham chiếu sang bảng Category để dùng hàm .populate()
    */
   @Prop({ type: Types.ObjectId, ref: 'Category', required: true })
-  category: Category | string;
+  category!: Category | string;
 
   @Prop({ type: [String], default: [] })
-  tags: string[];
+  tags!: string[];
 
   @Prop({ required: true })
-  thumbnail: string;
+  thumbnail!: string;
 
   @Prop([String])
-  images: string[];
+  images!: string[];
 
   @Prop({ required: true, min: 0 })
-  price: number;
+  price!: number;
 
   @Prop({ min: 0 })
-  originalPrice: number;
+  originalPrice!: number;
 
   @Prop({ default: 0, min: 0 })
-  stock: number;
+  stock!: number;
 
   @Prop({ default: 'kg' })
-  unit: string;
+  unit!: string;
 
   @Prop()
-  shortDescription: string;
+  shortDescription!: string;
 
   @Prop()
-  description: string;
+  description!: string;
 
   @Prop()
-  origin: string;
+  origin!: string;
 
   @Prop()
-  brand: string;
+  brand!: string;
 
   @Prop()
-  preservation: string;
+  preservation!: string;
 
   // Lưu mảng các object Nutrition đã định nghĩa ở trên
   @Prop({ type: [Nutrition], default: [] })
-  nutrition: Nutrition[];
+  nutrition!: Nutrition[];
 
   @Prop({ default: 0, min: 0, max: 5 })
-  rating: number;
+  rating!: number;
 
   @Prop({ default: 0 })
-  reviewsCount: number;
+  reviewsCount!: number;
 
   @Prop({ default: 0 })
-  sold: number;
+  sold!: number;
 
   // Liên kết với nhà cung cấp
   @Prop({ type: Types.ObjectId, ref: 'Supplier', required: false })
-  supplier: Supplier | string;
+  supplier!: Supplier | string;
 
   @Prop({ default: true })
-  isAvailable: boolean;
+  isAvailable!: boolean;
 
   // Soft Delete
   @Prop({ default: false, index: true }) // Index để lọc sản phẩm chưa xóa nhanh hơn
-  isDeleted: boolean;
+  isDeleted!: boolean;
 }
 
 export const ProductSchema = SchemaFactory.createForClass(Product);

@@ -18,7 +18,7 @@ import {
 
 // Services
 import { userService, User } from "@/services/user.service";
-import { orderService } from "@/services/order.service";
+import { orderService, type Order } from "@/services/order.service";
 
 const getOrderStatusStyle = (status: string) => {
   switch (status) {
@@ -36,16 +36,13 @@ const getOrderStatusStyle = (status: string) => {
 };
 
 export default function CustomerDetailPage() {
-  // 1. Lấy ID từ URL
   const params = useParams();
   const userId = Array.isArray(params.id) ? params.id[0] : params.id;
 
-  // 2. State quản lý dữ liệu
   const [user, setUser] = useState<User | null>(null);
-  const [orders, setOrders] = useState<any[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // 3. Fetch Data (User + Orders)
   useEffect(() => {
     const fetchData = async () => {
       if (!userId) return;

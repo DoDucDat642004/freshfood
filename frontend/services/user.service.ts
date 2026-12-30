@@ -1,7 +1,6 @@
 import api from "@/lib/axios";
 import { Product } from "./product.service";
 
-// 1. ĐỊNH NGHĨA KIỂU DỮ LIỆU (INTERFACES)
 
 // Sub-document: Địa chỉ giao hàng
 export interface UserAddress {
@@ -28,7 +27,7 @@ export interface User {
 
   // Thông tin nhân viên
   employeeCode?: string;
-  department?: string;
+  department?: { _id: string; name: string } | string;
 
   // Trạng thái hệ thống
   isActive: boolean;
@@ -50,7 +49,6 @@ interface UserResponse {
   lastPage: number;
 }
 
-// 2. USER SERVICE
 
 export const userService = {
   // A. CÁ NHÂN (CURRENT USER PROFILE)
@@ -77,7 +75,7 @@ export const userService = {
    * Lấy danh sách yêu thích
    */
   getWishlist: async (page: number, limit: number = 8) => {
-    const res = await api.get<Product[]>("/users/wishlist", {
+    const res = await api.get<{ data: Product[]; total?: number; page?: number; lastPage?: number } | Product[]>("/users/wishlist", {
       params: { page, limit },
     });
     return res.data;
@@ -194,7 +192,6 @@ export const userService = {
   },
 };
 
-// 3. UPLOAD SERVICE
 
 export const uploadService = {
   /**

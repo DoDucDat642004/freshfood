@@ -33,9 +33,14 @@ type BlogPayload = Omit<
  * Hàm lọc bỏ các trường hệ thống (System fields) khỏi payload
  * Giúp tránh lỗi 400 Bad Request khi gửi nhầm _id hoặc author lên server
  */
-const sanitizePayload = (data: any): BlogPayload => {
-  const { _id, createdAt, updatedAt, __v, author, ...cleanData } = data;
-  return cleanData;
+const sanitizePayload = (data: Partial<Blog> & Record<string, unknown>): Partial<BlogPayload> => {
+  const cleanData: Record<string, unknown> = { ...data };
+  delete cleanData._id;
+  delete cleanData.createdAt;
+  delete cleanData.updatedAt;
+  delete cleanData.__v;
+  delete cleanData.author;
+  return cleanData as Partial<BlogPayload>;
 };
 
 export const blogService = {

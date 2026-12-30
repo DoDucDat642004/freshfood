@@ -16,51 +16,51 @@ export class Supplier {
    * index: true -> Đánh index để tìm kiếm theo tên nhanh hơn.
    */
   @Prop({ required: true, index: true })
-  name: string;
+  name!: string;
 
   /**
    * Tên người liên hệ (Sale/Chủ vườn)
    */
   @Prop()
-  contactPerson: string;
+  contactPerson!: string;
 
   /**
    * Số điện thoại liên hệ
    * index: true -> Giúp tìm nhanh "SĐT này của NCC nào?".
    */
   @Prop({ required: true, index: true })
-  phone: string;
+  phone!: string;
 
   /**
    * Email liên hệ
    */
   @Prop()
-  email: string;
+  email!: string;
 
   /**
    * Địa chỉ trụ sở/kho hàng
    */
   @Prop()
-  address: string;
+  address!: string;
 
   /**
    * Mã số thuế (Tax Code)
    * Dùng cho nghiệp vụ kế toán/nhập kho.
    */
   @Prop()
-  taxCode: string;
+  taxCode!: string;
 
   /**
    * Ghi chú nội bộ về NCC này.
    */
   @Prop()
-  note: string;
+  note!: string;
 
   /**
    * Xóa mềm (Soft Delete)
    */
   @Prop({ default: false })
-  isDeleted: boolean;
+  isDeleted!: boolean;
 }
 
 export const SupplierSchema = SchemaFactory.createForClass(Supplier);

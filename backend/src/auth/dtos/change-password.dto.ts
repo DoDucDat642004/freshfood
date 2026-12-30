@@ -7,7 +7,7 @@ export class ChangePasswordDto {
   // Mật khẩu cũ cần phải gửi lên để server xác thực xem có đúng không
   @IsString()
   @IsNotEmpty({ message: 'Mật khẩu cũ không được để trống' })
-  oldPassword: string;
+  oldPassword!: string;
 
   // Mật khẩu mới
   @IsNotEmpty({ message: 'Mật khẩu mới không được để trống' })
@@ -24,5 +24,5 @@ export class ChangePasswordDto {
   @Matches(/^(?=.*[A-Za-z])(?=.*\d).{6,}$/, {
     message: 'Mật khẩu phải có ít nhất 6 ký tự, bao gồm chữ cái và số',
   })
-  newPassword: string;
+  newPassword!: string;
 }

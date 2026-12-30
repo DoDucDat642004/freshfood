@@ -1,3 +1,4 @@
+import type { QueryFilter } from 'mongoose';
 import { escapeRegex } from '../common/utils/regex.util';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { CreateDepartmentDto } from './dtos/create-department.dto';
@@ -16,7 +17,6 @@ export class DepartmentsService {
    * Tạo mới
    */
   async create(createDepartmentDto: CreateDepartmentDto) {
-    // 1. Kiểm tra xem tên đã tồn tại chưa
     const exists = await this.deptModel.findOne({
       name: createDepartmentDto.name,
       isDeleted: false,
@@ -35,15 +35,12 @@ export class DepartmentsService {
    * Logic tối ưu hiệu năng bằng Promise.all
    */
   async findAll(page: number, limit: number, keyword?: string) {
-    // 1. Tính số lượng bản ghi cần bỏ qua (Skip)
     const skip = (page - 1) * limit;
 
-    // 2. Filter mặc định: Chỉ lấy bản ghi chưa bị xóa (Soft Delete)
-    const filter: any = {
+    const filter: QueryFilter<DepartmentDocument> = {
       isDeleted: false,
     };
 
-    // 3. Xây dựng bộ lọc tìm kiếm (Search)
     if (keyword && keyword.trim()) {
       const regex = new RegExp(escapeRegex(keyword.trim()), 'i'); // 'i': Không phân biệt hoa thường
 
@@ -57,7 +54,6 @@ export class DepartmentsService {
       }
     }
 
-    // 4. Thực thi Query song song (Parallel Execution)
     // Giúp giảm thời gian chờ so với việc await lần lượt
     const [data, total] = await Promise.all([
       this.deptModel
@@ -70,7 +66,6 @@ export class DepartmentsService {
       this.deptModel.countDocuments(filter), // Đếm tổng số lượng thỏa mãn điều kiện
     ]);
 
-    // 5. Trả về kết quả chuẩn
     return {
       data,
       total,

@@ -11,18 +11,18 @@ import { UpdateProfileDto } from './update-profile.dto';
 export class CreateStaffDto {
   @IsNotEmpty({ message: 'Họ tên không được để trống' })
   @IsString()
-  name: string;
+  name!: string;
 
   @IsEmail({}, { message: 'Email không hợp lệ' })
-  email: string;
+  email!: string;
 
   @IsString()
   @MinLength(6, { message: 'Mật khẩu tối thiểu 6 ký tự' })
-  password: string;
+  password!: string;
 
   @IsNotEmpty({ message: 'Vai trò là bắt buộc' })
   @IsString()
-  roleId: string;
+  roleId!: string;
 
   @IsOptional()
   @IsString()

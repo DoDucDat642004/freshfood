@@ -14,7 +14,7 @@ export class CreateDepartmentDto {
   @IsNotEmpty({ message: 'Tên phòng ban không được để trống' })
   @IsString()
   @MaxLength(100, { message: 'Tên phòng ban không quá 100 ký tự' })
-  name: string;
+  name!: string;
 
   /**
    * Mô tả (Tùy chọn)

@@ -1,3 +1,4 @@
+import type { QueryFilter } from 'mongoose';
 import {
   BadRequestException,
   Injectable,
@@ -35,7 +36,7 @@ export class CouponsService {
 
   async findAll(page: number, limit: number, keyword: string) {
     const skip = (page - 1) * limit;
-    const filter: any = { isDeleted: false };
+    const filter: QueryFilter<CouponDocument> = { isDeleted: false };
 
     if (keyword && keyword.trim() !== '') {
       filter.code = {
@@ -167,7 +168,7 @@ export class CouponsService {
     session?: ClientSession,
   ) {
     const normalized = code.trim().toUpperCase();
-    const query: any = this.couponModel.findOne({
+    const query = this.couponModel.findOne({
       code: normalized,
       isActive: true,
       isDeleted: false,

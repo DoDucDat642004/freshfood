@@ -2,6 +2,7 @@ import api from "@/lib/axios";
 
 export interface OrderAddress {
   city: string;
+  cityName?: string;
   district: string;
   ward: string;
   street: string;
@@ -16,19 +17,34 @@ export interface CustomerInfo {
 
 // Item trong đơn hàng
 export interface OrderItem {
-  productId: string;
+  productId: string | { _id?: string; name?: string; thumbnail?: string };
+  productName?: string;
+  productImage?: string;
+  originalPrice?: number;
   quantity: number;
   price: number;
+}
+
+export interface AppliedCouponInfo {
+  code?: string;
+  discount?: number;
+  discountAmount?: number;
 }
 
 export interface Order {
   _id: string;
   customerInfo: CustomerInfo;
-  items: OrderItem[] | any[];
+  items: OrderItem[];
   status: "PENDING" | "CONFIRMED" | "SHIPPING" | "COMPLETED" | "CANCELLED";
   paymentStatus: "UNPAID" | "PAID";
+  paymentMethod?: string;
+  subTotal?: number;
+  shippingFee?: number;
+  discountAmount?: number;
+  appliedCoupons?: AppliedCouponInfo[];
   totalAmount: number;
-  createdAt?: string;
+  createdAt: string;
+  updatedAt?: string;
 }
 
 // Payload khi tạo đơn

@@ -1,6 +1,6 @@
 "use client";
+import type { Category } from "@/services/category.service";
 
-// 1. IMPORTS
 import { Suspense, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -17,7 +17,6 @@ import { useCart } from "@/contexts/CartContext";
 import ProductSkeleton from "@/app/components/ui/ProductSkeleton";
 import Pagination from "@/app/components/pagination";
 
-// 2. CONFIGURATIONS
 const ITEMS_PER_PAGE = 9;
 
 function ProductsPageContent() {
@@ -26,12 +25,10 @@ function ProductsPageContent() {
   const topRef = useRef<HTMLDivElement>(null); // Ref để scroll lên đầu trang
   const { addToCart } = useCart();
 
-  // 1. Data States (Dữ liệu hiển thị)
   const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // 2. Filter & Sort States (Bộ lọc)
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
@@ -45,7 +42,6 @@ function ProductsPageContent() {
   const [sortOption, setSortOption] = useState("newest");
   const [minRating, setMinRating] = useState(0);
 
-  // 1. Load danh mục
   useEffect(() => {
     const fetchCategories = async () => {
       try {
@@ -58,7 +54,6 @@ function ProductsPageContent() {
     fetchCategories();
   }, []);
 
-  // 2. Sync URL Params (Khi URL thay đổi -> Cập nhật State)
   useEffect(() => {
     const categoryFromUrl = searchParams.get("category");
     const keywordFromUrl = searchParams.get("keyword");
@@ -70,7 +65,6 @@ function ProductsPageContent() {
     }
   }, [searchParams]);
 
-  // 3. Debounce Search (Chờ 0.5s sau khi gõ xong mới set search query)
   useEffect(() => {
     const timer = setTimeout(() => {
       setSearchQuery(keyword);
@@ -80,7 +74,6 @@ function ProductsPageContent() {
     return () => clearTimeout(timer);
   }, [keyword]);
 
-  // 4. Fetch Products (Gọi API khi bất kỳ điều kiện lọc nào thay đổi)
   useEffect(() => {
     const fetchProducts = async () => {
       setLoading(true);
@@ -140,7 +133,6 @@ function ProductsPageContent() {
     router.push(`/products?category=${encodeURIComponent(catName)}`);
   };
 
-  // 3. RENDER UI
   return (
     <div className="min-h-screen bg-gray-50 py-8 font-sans text-slate-800">
       {/* Anchor để scroll lên đầu */}

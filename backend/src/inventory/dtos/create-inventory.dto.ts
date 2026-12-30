@@ -10,12 +10,12 @@ import {
 export class CreateInventoryDto {
   @IsNotEmpty({ message: 'Sản phẩm không được để trống' })
   @IsMongoId({ message: 'ID sản phẩm không hợp lệ' })
-  productId: string;
+  productId!: string;
 
   @IsNotEmpty()
   @IsNumber()
   @Min(1, { message: 'Số lượng phải lớn hơn 0' })
-  quantity: number; // Admin luôn nhập số dương (VD: nhập 5 cái)
+  quantity!: number; // Admin luôn nhập số dương (VD: nhập 5 cái)
 
   @IsOptional()
   @IsString()

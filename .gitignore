@@ -34,3 +34,10 @@ npm-debug.log*
 !.env.*.example
 !.env.*.sample
 !.env.*.template
+
+# Runtime uploads & derived vector cache
+/backend/uploads/*
+!/backend/uploads/.gitkeep
+/chatbot/cache/*
+!/chatbot/cache/.gitkeep
+*.pkl

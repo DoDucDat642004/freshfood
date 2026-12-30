@@ -1,4 +1,5 @@
 "use client";
+import { getApiErrorMessage } from "@/lib/type-utils";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -76,11 +77,11 @@ export default function RegisterPage() {
           router.push("/login");
         }
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Xử lý lỗi từ Backend trả về
       console.error("Signup Error:", error);
       const msg =
-        error.response?.data?.message || "Đăng ký thất bại, vui lòng thử lại";
+        getApiErrorMessage(error, "Đăng ký thất bại, vui lòng thử lại");
       setErrorMessage(Array.isArray(msg) ? msg[0] : msg);
     } finally {
       setIsLoading(false);

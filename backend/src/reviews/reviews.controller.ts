@@ -1,3 +1,4 @@
+import { getRequestActor, getRequestUserId, type AuthenticatedRequest } from 'src/common/interfaces/request-actor.interface';
 import {
   Controller,
   Get,
@@ -31,8 +32,8 @@ export class ReviewsController {
   @Post()
   @UseGuards(AuthenticationGuard)
   @Audit('reviews', Action.create)
-  create(@Body() createReviewDto: CreateReviewDto, @Req() req) {
-    return this.reviewsService.create(createReviewDto, req.user.userId);
+  create(@Body() createReviewDto: CreateReviewDto, @Req() req: AuthenticatedRequest) {
+    return this.reviewsService.create(createReviewDto, getRequestUserId(req));
   }
 
   // Xem đánh giá theo sản phẩm (Công khai)
@@ -49,9 +50,9 @@ export class ReviewsController {
   async update(
     @Param('id') id: string,
     @Body() updateDto: UpdateReviewDto,
-    @Req() req,
+    @Req() req: AuthenticatedRequest,
   ) {
-    return this.reviewsService.updateByUser(id, updateDto, req.user.userId);
+    return this.reviewsService.updateByUser(id, updateDto, getRequestUserId(req));
   }
 
   /**
@@ -66,9 +67,9 @@ export class ReviewsController {
   async reply(
     @Param('id') id: string,
     @Body() replyDto: ReplyReviewDto,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    return this.reviewsService.replyReview(id, replyDto, req.user);
+    return this.reviewsService.replyReview(id, replyDto, getRequestActor(req));
   }
 
   /**

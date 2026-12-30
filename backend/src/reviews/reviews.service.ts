@@ -1,3 +1,4 @@
+import { RequestActor } from 'src/common/interfaces/request-actor.interface';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateReviewDto } from './dto/create-review.dto';
 import { UpdateReviewDto } from './dto/update-review.dto';
@@ -13,12 +14,12 @@ export class ReviewsService {
     @InjectModel(Review.name) private reviewModel: Model<ReviewDocument>,
     @InjectModel(Product.name) private productModel: Model<ProductDocument>,
   ) {}
-  async create(createReviewDto: CreateReviewDto, userId) {
+  async create(createReviewDto: CreateReviewDto, userId: string) {
     // Lưu Review
     const review = await this.reviewModel.create({
       ...createReviewDto,
-      userId: new Types.ObjectId(userId) as any, // Lưu ObjectId để dễ populate
-      productId: new Types.ObjectId(createReviewDto.productId) as any,
+      userId: new Types.ObjectId(userId), // Lưu ObjectId để dễ populate
+      productId: new Types.ObjectId(createReviewDto.productId),
     });
 
     // Tính toán lại rating trung bình cho Product
@@ -62,7 +63,7 @@ export class ReviewsService {
   // Lấy list review
   async findByProduct(productId: string) {
     return this.reviewModel
-      .find({ productId: new Types.ObjectId(productId) as any })
+      .find({ productId: new Types.ObjectId(productId) })
       .populate('userId', 'name avatar email role')
       .sort({ createdAt: -1, _id: -1 })
       .exec();
@@ -78,7 +79,7 @@ export class ReviewsService {
   ) {
     const review = await this.reviewModel.findOne({
       _id: new Types.ObjectId(reviewId),
-      userId: new Types.ObjectId(userId) as any, // Quan trọng: Đảm bảo chỉ sửa bài của chính mình
+      userId: new Types.ObjectId(userId), // Quan trọng: Đảm bảo chỉ sửa bài của chính mình
     });
 
     if (!review) {
@@ -108,7 +109,7 @@ export class ReviewsService {
   async replyReview(
     reviewId: string,
     replyDto: ReplyReviewDto,
-    adminUser: any,
+    adminUser: RequestActor,
   ) {
     const review = await this.reviewModel.findById(reviewId);
     if (!review) {

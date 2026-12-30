@@ -134,8 +134,8 @@ export class AuditInterceptor implements NestInterceptor {
               resource: auditInfo.resource,
               resourceId,
               performedBy,
-              oldValue: redactAuditPayload(oldValue),
-              newValue: redactAuditPayload(newValue),
+              oldValue: redactAuditPayload(oldValue) as Record<string, unknown> | undefined,
+              newValue: redactAuditPayload(newValue) as Record<string, unknown> | undefined,
               ip,
               userAgent,
             });

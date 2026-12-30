@@ -67,12 +67,10 @@ api.interceptors.response.use(
         console.error("Phiên đăng nhập hết hạn:", refreshError);
 
         if (typeof window !== "undefined") {
-          // 1. Xóa sạch token cũ
           localStorage.clear();
           Cookies.remove("token");
           Cookies.remove("role");
 
-          // 2. Kiểm tra trang hiện tại
           const path = window.location.pathname;
 
           // Danh sách các trang "An toàn" (Không cần login vẫn xem được)

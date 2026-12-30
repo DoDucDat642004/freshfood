@@ -34,8 +34,32 @@ const getActionBadge = (action: string) => {
   );
 };
 
+interface AuditLogActor {
+  _id?: string;
+  name?: string;
+  email?: string;
+  avatar?: string;
+}
+
+interface AuditLogEntry {
+  _id: string;
+  action: string;
+  service?: string;
+  resource?: string;
+  collectionName?: string;
+  resourceId?: string;
+  documentId?: string;
+  performedBy?: AuditLogActor | string | null;
+  actor?: AuditLogActor | null;
+  ip?: string;
+  userAgent?: string;
+  oldValue?: Record<string, unknown> | null;
+  newValue?: Record<string, unknown> | null;
+  createdAt: string;
+}
+
 export default function AuditLogsPage() {
-  const [logs, setLogs] = useState<any[]>([]);
+  const [logs, setLogs] = useState<AuditLogEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [page, setPage] = useState(1);
@@ -45,7 +69,7 @@ export default function AuditLogsPage() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
 
-  const [selectedLog, setSelectedLog] = useState<any>(null);
+  const [selectedLog, setSelectedLog] = useState<AuditLogEntry | null>(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -215,9 +239,10 @@ export default function AuditLogsPage() {
                       {log.performedBy ? (
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 border border-gray-200 shrink-0 overflow-hidden">
-                            {log.performedBy.avatar ? (
+                            {typeof log.performedBy === "object" && log.performedBy.avatar ? (
                               <img
                                 src={log.performedBy.avatar}
+                                alt={log.performedBy.name || "Actor"}
                                 className="w-full h-full object-cover"
                               />
                             ) : (

@@ -1,4 +1,5 @@
 "use client";
+import { getApiErrorMessage } from "@/lib/type-utils";
 
 import { useState, useEffect } from "react";
 import { productService, Product } from "@/services/product.service";
@@ -92,13 +93,11 @@ export default function AdminInventoryPage() {
   const handleSubmit = async () => {
     if (!selectedProduct) return;
 
-    // 1. Validate cơ bản
     if (formData.quantity <= 0) return toast.warning("Số lượng phải lớn hơn 0");
     if (modalType === "DAMAGED" && formData.quantity > selectedProduct.stock) {
       return toast.error("Không thể hủy nhiều hơn số tồn kho!");
     }
 
-    // 2. Map dữ liệu sang DTO của Backend
     const payload = {
       productId: selectedProduct._id,
       quantity: Number(formData.quantity),
@@ -108,7 +107,6 @@ export default function AdminInventoryPage() {
     };
 
     try {
-      // 3. Gọi API tương ứng
       if (modalType === "IMPORT") {
         await inventoryService.importGoods(payload);
         toast.success(`Đã nhập kho thành công +${payload.quantity} SP`);
@@ -119,10 +117,9 @@ export default function AdminInventoryPage() {
 
       setModalType(null);
       loadData(); // Reload để cập nhật số tồn
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error(e);
-      const msg = e.response?.data?.message || "Có lỗi xảy ra";
-      toast.error(Array.isArray(msg) ? msg[0] : msg);
+      toast.error(getApiErrorMessage(e, "Có lỗi xảy ra"));
     }
   };
 

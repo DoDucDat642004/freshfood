@@ -65,7 +65,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     checkAuth();
   }, []);
 
-  // 1. Đăng nhập
   const login = async (token: string) => {
     setLoading(true);
     // Lưu token
@@ -78,7 +77,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.push("/home");
   };
 
-  // 2. Đăng xuất
   const logout = () => {
     handleClearAuth();
     router.push("/login");

@@ -19,6 +19,7 @@ import { Resource } from 'src/roles/enums/resource.enum';
 import { Action } from 'src/roles/enums/action.enum';
 import { Audit } from 'src/common/decorators/audit.decorator';
 import { InventoryType } from './enums/inventory_type.enum';
+import { getRequestActor, type AuthenticatedRequest } from 'src/common/interfaces/request-actor.interface';
 
 @Controller('inventory')
 @UseGuards(AuthenticationGuard, AuthorizationGuard)
@@ -35,16 +36,16 @@ export class InventoryController {
   @UseGuards(AuthenticationGuard, AuthorizationGuard)
   @Permissions([{ resource: Resource.inventory, actions: [Action.create] }])
   @Audit(Resource.inventory, Action.create) // Ghi log hành động nhập
-  importGoods(@Body() createInventoryDto: CreateInventoryDto, @Req() req) {
+  importGoods(@Body() createInventoryDto: CreateInventoryDto, @Req() req: AuthenticatedRequest) {
     return this.inventoryService.adjustStock(
       createInventoryDto.productId,
-      Math.abs(createInventoryDto.quantity), // Import: Luôn là số DƯƠNG
+      Math.abs(createInventoryDto.quantity),
       InventoryType.IMPORT,
       createInventoryDto.reason || 'Nhập hàng thủ công',
-      req.user, // Người thực hiện
-      undefined, // Order ID (không có)
-      createInventoryDto.supplierId, // Nhà cung cấp
-      createInventoryDto.referenceCode, // Mã phiếu
+      getRequestActor(req),
+      undefined,
+      createInventoryDto.supplierId,
+      createInventoryDto.referenceCode,
     );
   }
 
@@ -57,13 +58,13 @@ export class InventoryController {
   @UseGuards(AuthenticationGuard, AuthorizationGuard)
   @Permissions([{ resource: Resource.inventory, actions: [Action.create] }])
   @Audit(Resource.inventory, Action.create)
-  discardGoods(@Body() createInventoryDto: CreateInventoryDto, @Req() req) {
+  discardGoods(@Body() createInventoryDto: CreateInventoryDto, @Req() req: AuthenticatedRequest) {
     return this.inventoryService.adjustStock(
       createInventoryDto.productId,
-      -Math.abs(createInventoryDto.quantity), // Discard: Luôn chuyển thành số ÂM
+      -Math.abs(createInventoryDto.quantity),
       InventoryType.DAMAGED,
       createInventoryDto.reason || 'Hủy hàng hỏng/lỗi',
-      req.user,
+      getRequestActor(req),
       undefined,
       createInventoryDto.supplierId,
       createInventoryDto.referenceCode,

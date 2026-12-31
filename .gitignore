@@ -41,3 +41,7 @@ npm-debug.log*
 /chatbot/cache/*
 !/chatbot/cache/.gitkeep
 *.pkl
+
+# Next.js CLI auto-generated local agent boilerplate
+/frontend/AGENTS.md
+/frontend/CLAUDE.md
